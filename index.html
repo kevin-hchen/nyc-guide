@@ -237,7 +237,7 @@ const D=[
 ["Argosy Book Store","photo",5,40.76248,-73.969201,"116 E 59th St, New York, NY","ob","Old books, maps and prints on several floors, near the park.","123456:11-18","Closed Sundays",1],
 ["Westsider Books","photo",10,40.78474,-73.97902,"2246 Broadway, New York, NY","ob","Cramped used bookshop with ladders, across from Zabar's.","*:10-19","",1],
 ["MoMA Design Store","home,photo",5,40.761114,-73.977873,"44 W 53rd St, New York, NY","mb","Design objects, photo books and good gifts.","*:9.5-18.5;5:9.5-21","",1],
-["B&H Photo","photo",5,40.752944,-73.996328,"420 9th Ave, New York, NY","fb","Huge camera store with film and a used counter.","1234:10-19;5:10-13;0:10-18","Closed Saturdays, early finish Fridays",1],
+["B&H Photo","photo",5,40.752944,-73.996328,"420 9th Ave, New York, NY","fb","Huge camera store. Wide range of film, plus a used counter.","1234:10-19;5:10-13;0:10-18","Closed Saturdays, early finish Fridays",1],
 ["Ralph's Coffee","cafe",10,40.771659,-73.965766,"888 Madison Ave, New York, NY","m","Green and white cafe in the Ralph Lauren store.","*:8-18;56:8-19","The line can be very long",1],
 ["Levain Bakery","cafe",10,40.779959,-73.980298,"167 W 74th St, New York, NY","w","The original shop. Huge, gooey chocolate chip walnut cookies.","*:7-21|31:7-19","",1],
 ["Gray's Papaya","food",10,40.778388,-73.981566,"2090 Broadway, New York, NY","co","Stand-up hot dogs and papaya juice.","*:8-23","",1],
@@ -248,7 +248,20 @@ const D=[
 ["The Halal Guys","food",5,40.761772,-73.979352,"W 53rd St and 6th Ave, New York, NY","c","The original cart. Chicken and gyro over rice with white sauce.","*:10-28;56:10-29","",1],
 ["Omusubi Gonbei","food",5,40.75089,-73.97711,"370 Lexington Ave, New York, NY","c","Fresh rice balls, a few dollars each, near Grand Central.","12345:8-21;60:10-20","",1],
 ["Kajiken","food",5,40.75206,-73.98637,"1001 6th Ave, New York, NY","cs","Brothless ramen by Bryant Park.","*:11.5-23","",1],
-["Bibble & Sip","cafe",5,40.76284,-73.98518,"253 W 51st St, New York, NY","w","Cream puffs and lattes, handy before Central Park.","*:8-20;6:8-18;0:9-20","",1]];
+["Bibble & Sip","cafe",5,40.76284,-73.98518,"253 W 51st St, New York, NY","w","Cream puffs and lattes, handy before Central Park.","*:8-20;6:8-18;0:9-20","",1],
+["Tracksmith","clothes",7,40.719299,-73.960454,"147 Wythe Ave, Brooklyn, NY","mb","The New York Trackhouse, with a terrazzo track down the floor. Hosts free group runs.","*:11-19;0:12-18|31:11-16","",1],
+["Bandit Running, Williamsburg","clothes",7,40.72082,-73.95924,"120 Wythe Ave, Brooklyn, NY","m","Two minutes from Tracksmith on the same street.","*:8-19;0:8-18|31:8-15","",1],
+["Bandit Running, West Village","clothes",3,40.733293,-74.004396,"328 Bleecker St, New York, NY","m","The Running Room: gear, coffee and vintage furniture. Opposite Buck Mason.","*:8-19;0:8-18|31:8-15","",1],
+["Bandit Running, Greenpoint","clothes",6,40.72837,-73.95936,"37 Noble St, Brooklyn, NY","m","The original store, by the river.","*:12-19;6:11-19;0:11-18|31:8-15","",1],
+["Brooklyn Running Company","clothes",7,40.71361,-73.95973,"222 Grand St, Brooklyn, NY","m","Local running shop with a good shoe wall. Also stocks Tracksmith.","*:11-19|31:11-15","",1],
+["District Vision","clothes",2,40.720323,-74.002784,"321 Canal St, New York, NY","m","Running eyewear and pared-back kit in a very designed shop.","*:11-19;0:11-18|31:11-16","Expensive; good for browsing",1],
+["Fleet Feet, Columbus Circle","clothes",10,40.768856,-73.982541,"10 Columbus Cir, New York, NY","b","Running shoes with fittings, at the corner of Central Park.","*:10-20;0:11-19|31:x","",1],
+["The Color House","photo",2,40.72041,-73.99851,"177 Lafayette St, New York, NY","f","Film fridge with 35mm and 120, plus used cameras and developing. Open late.","12345:8.5-21;60:10.5-19","",1],
+["picturehouse + thesmalldarkroom","photo",3,40.743163,-74.00593,"437 W 16th St, New York, NY","fb","Film at fair prices, top scans and a wall of photo books. Third floor.","12345:10-18;6:11-17|26:x,31:10-16","",1],
+["Foto Care","photo",5,40.741899,-73.992247,"41 W 22nd St, New York, NY","f","Pro camera shop that keeps film in stock. Weekdays only.","12345:9-17","",1],
+["Gelatin Labs","photo",1,40.7239,-73.9902,"37 E 1st St, New York, NY","f","Well-rated film lab for developing and scans.","234:11-18;15:12-19;6:14-17|26:x,31:x","",1],
+["Luster Photo","photo",1,40.72649,-73.9834,"121 Avenue A, New York, NY","f","Neighbourhood lab for developing, next door to Ray's Candy Store.","12345:10-20;6:12-19","Closed Sundays",1],
+["Nice Film Club","photo",7,40.71955,-73.95421,"181 N 11th St, Brooklyn, NY","f","Film lab for developing and scans, near Tracksmith and Bandit.","1234:8.5-20;5:8.5-17.5;6:10-18.25;0:11-19","",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
