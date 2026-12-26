@@ -89,7 +89,7 @@ const pu=(h,w)=>{const n=h[0].split('/').pop();return`https://thumb.wikimedia.or
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),I=n=>`<svg class="i" aria-hidden="true"><use href="#u-${n}"/></svg>`;
 $('defs').innerHTML=Object.entries(IC).map(([k,v])=>`<symbol id="u-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
 const T={food:['Food','#ff6a13'],cafe:['Cafes','#a2734c'],clothes:['Clothes','#5e5ce6'],home:['Home','#00a3a8'],photo:['Books and photo','#af52de'],booth:['Photobooths','#ff2d55'],bar:['Bar booths','#636366']};
-const A=['Lower East Side and Chinatown','East Village and Union Square','SoHo and Nolita','West Village and Chelsea','Tribeca and Battery Park','Midtown and Upper East Side','Greenpoint','Williamsburg','Bushwick and around','Dumbo and Fort Greene'];
+const A=['Lower East Side and Chinatown','East Village and Union Square','SoHo and Nolita','West Village and Chelsea','Tribeca and Battery Park','Midtown and Flatiron','Greenpoint','Williamsburg','Bushwick and around','Dumbo and Fort Greene','Upper East and West Side'];
 const V={v:'Worn-in vintage',d:'Designer resale',m:'Quiet and minimal',o:'Old New York',c:'Cheap and quick',f:'Film and photo',b:'Good browsing',s:'Sit-down meal',n:'Night out',w:'Sweet stuff'};
 // name, types, area, lat, lon, address, vibes, line, hours, note, suggested. Hours: days:open-close (0=Sun, 24h, 26 = 2 AM), then | December dates that differ (x = closed)
 const D=[
@@ -144,7 +144,7 @@ const D=[
 ["El Vez","booth",4,40.7147519,-74.0155483,"259 Vesey St, New York, NY","fs","Big Mexican restaurant with a vintage booth.","1234:11.5-22;5:11.5-23;6:11-23;0:11-22","",0],
 ["Church Street Surplus","clothes",4,40.720144,-74.003561,"327 Church St, New York, NY","vo","Racks of real military surplus and old coats. Good value next to the vintage shops.","3456:11-18","",1],
 ["Le Relais de Venise","food",5,40.7588609,-73.9696081,"155 E 54th St, New York, NY","s","One set menu: salad, then steak frites in two rounds.","*:11.75-14.75,17.5-22.5;60:11.75-15,17.5-22.5","",0],
-["Gentlemen's Resale","clothes",5,40.7740999,-73.9532889,"322 E 81st St, New York, NY","d","Designer menswear on consignment.","*:12-19;0:12-18","",0],
+["Gentlemen's Resale","clothes",10,40.7740999,-73.9532889,"322 E 81st St, New York, NY","d","Designer menswear on consignment.","*:12-19;0:12-18","",0],
 ["The Lodge at Bryant Park","booth",5,40.7537764,-73.9835764,"Bryant Park, New York, NY","f","Film booth beside the ice rink.","","Crowded over the holidays",0],
 ["Acre","food,home",6,40.7262812,-73.9546988,"64 Meserole Ave, Brooklyn, NY","ms","Japanese lunch boxes, sandos and homeware.","*:8-17|29:x,30:x,31:x","",0],
 ["Cafe MSMN","cafe",6,40.7199334,-73.9460286,"150 Bayard St, Brooklyn, NY","m","Big industrial room with a tattoo studio at the back.","*:8-17;0:9-17","",0],
@@ -216,7 +216,39 @@ const D=[
 ["Mogutable","home",1,40.727463,-73.983715,"428 E 9th St, New York, NY","b","Small Korean and Japanese tableware. Easy gifts.","*:12-19","",1],
 ["niconeco zakkaya","home",1,40.728529,-73.983261,"263 E 10th St, New York, NY","b","Tiny Japanese stationery shop: stickers, pens, Hobonichi.","*:12-19;6:10-19;0:10-18|26:x,27:x","",1],
 ["Kinokuniya","photo",5,40.754107,-73.984994,"1073 6th Ave, New York, NY","bm","Japanese bookstore by Bryant Park with photo books and pens.","*:10-20;0:11-19.5","",1],
-["Strand Bookstore","photo",1,40.73325,-73.99095,"828 Broadway, New York, NY","ob","Miles of used books, with cheap carts outside and a rare room.","*:10-21|31:10-19","",1]];
+["Strand Bookstore","photo",1,40.73325,-73.99095,"828 Broadway, New York, NY","ob","Miles of used books, with cheap carts outside and a rare room.","*:10-21|31:10-19","",1],
+["Patagonia, Upper West Side","clothes",10,40.78305,-73.97508,"426 Columbus Ave, New York, NY","mb","Uptown Patagonia, a block from the park and the natural history museum.","*:10-19;0:10-18|31:10-18","",1],
+["Patagonia, SoHo","clothes",2,40.722204,-73.998045,"61-63 Crosby St, New York, NY","mb","Downtown Patagonia. They do repairs here too.","*:11-19;0:11-18|31:11-16","",1],
+["Buck Mason, Flatiron","clothes",5,40.740929,-73.990464,"170 5th Ave, New York, NY","m","Fifth Avenue branch with a vintage Porsche inside.","*:10-19;0:11-18|31:11-17","",1],
+["Buck Mason, West Village","clothes",3,40.73349,-74.004186,"329 Bleecker St, New York, NY","m","The Bleecker Street branch, near Magnolia.","*:11-19;6:10-19;0:10-18","",1],
+["Buck Mason, Williamsburg","clothes",7,40.7179,-73.959491,"128 N 6th St, Brooklyn, NY","m","Small Brooklyn branch with records playing.","*:11-19;0:12-18","",1],
+["Todd Snyder","clothes",5,40.74306,-73.98681,"25 E 26th St, New York, NY","m","American menswear by Madison Square Park. A dressier Buck Mason.","*:10-19;0:11-18|31:10-18","Check the sale racks",1],
+["Alex Mill","clothes",2,40.72273,-74.00047,"77 Mercer St, New York, NY","m","Garment-washed chinos, chore jackets and easy shirts.","*:11-19;0:12-18|31:11-17","",1],
+["Noah","clothes",2,40.721409,-73.996702,"195 Mulberry St, New York, NY","mb","Preppy, nautical and a bit skate. Good art books as well.","*:11-19;0:12-18","",1],
+["Filson","clothes",1,40.737884,-73.989842,"876 Broadway, New York, NY","mb","Heavy wool, waxed canvas and bags that last.","*:11-19;0:11-18|31:11-17","Expensive; good for browsing",1],
+["Paragon Sports","clothes",1,40.73782,-73.99017,"867 Broadway, New York, NY","ob","Old independent outdoor and running shop, right by Filson.","*:10.75-19;0:11-19","",1],
+["Arc'teryx, Upper West Side","clothes",10,40.7742,-73.98136,"158 Columbus Ave, New York, NY","m","Shells and packs, five minutes down Columbus from Patagonia.","*:10-19;0:11-18","",1],
+["Faherty","clothes",10,40.77689,-73.97894,"245 Columbus Ave, New York, NY","m","Soft flannels, knits and overshirts.","*:11-19;0:11-18|31:11-18","",1],
+["Ralph Lauren Mansion","clothes",10,40.77152,-73.96537,"867 Madison Ave, New York, NY","ob","Menswear flagship in an old mansion. Go for the rooms.","*:10-18;6:10-19;0:12-18|31:10-16","Expensive; good for browsing",1],
+["J. Press","clothes",5,40.75417,-73.978915,"340 Madison Ave, New York, NY","om","Ivy League tailoring and Shaggy Dog sweaters, near Grand Central.","*:10-19;6:10-18;0:12-17","",1],
+["Housing Works, Columbus Ave","clothes,home",10,40.779145,-73.977756,"306 Columbus Ave, New York, NY","vb","Charity thrift with good uptown donations.","*:11-19;0:12-17|31:11-18","",1],
+["Housing Works, 2nd Ave","clothes,home",10,40.763785,-73.961722,"1222 2nd Ave, New York, NY","vb","The Upper East Side thrift branch. More like consignment.","*:11-19;0:12-17|31:11-18","",1],
+["Grand Bazaar NYC","home,clothes",10,40.780392,-73.977063,"100 W 77th St, New York, NY","vb","Indoor and outdoor flea market by the natural history museum.","0:10-16.5|27:10-17","Sundays only",1],
+["Argosy Book Store","photo",5,40.76248,-73.969201,"116 E 59th St, New York, NY","ob","Old books, maps and prints on several floors, near the park.","123456:11-18","Closed Sundays",1],
+["Westsider Books","photo",10,40.78474,-73.97902,"2246 Broadway, New York, NY","ob","Cramped used bookshop with ladders, across from Zabar's.","*:10-19","",1],
+["MoMA Design Store","home,photo",5,40.761114,-73.977873,"44 W 53rd St, New York, NY","mb","Design objects, photo books and good gifts.","*:9.5-18.5;5:9.5-21","",1],
+["B&H Photo","photo",5,40.752944,-73.996328,"420 9th Ave, New York, NY","fb","Huge camera store with film and a used counter.","1234:10-19;5:10-13;0:10-18","Closed Saturdays, early finish Fridays",1],
+["Ralph's Coffee","cafe",10,40.771659,-73.965766,"888 Madison Ave, New York, NY","m","Green and white cafe in the Ralph Lauren store.","*:8-18;56:8-19","The line can be very long",1],
+["Levain Bakery","cafe",10,40.779959,-73.980298,"167 W 74th St, New York, NY","w","The original shop. Huge, gooey chocolate chip walnut cookies.","*:7-21|31:7-19","",1],
+["Gray's Papaya","food",10,40.778388,-73.981566,"2090 Broadway, New York, NY","co","Stand-up hot dogs and papaya juice.","*:8-23","",1],
+["Zabar's","food",10,40.78488,-73.979538,"2245 Broadway, New York, NY","o","Classic food hall. Bagel and lox to take into the park.","*:8-19.5;0:9-18","",1],
+["Orwashers Bakery","cafe",10,40.78463,-73.97748,"440 Amsterdam Ave, New York, NY","ow","Old bakery known for bread and filled doughnuts.","*:7-18|31:7-16","",1],
+["Lexington Candy Shop","food",10,40.777516,-73.957212,"1226 Lexington Ave, New York, NY","os","1925 soda fountain. Hand-mixed Cokes, shakes and burgers.","*:7-17.75;6:8-17.75;0:8-16|31:7-17","Go for the room more than the food",1],
+["JG Melon","food",10,40.771074,-73.95933,"1291 3rd Ave, New York, NY","os","Dark old burger place with round cottage fries.","*:11.5-27;456:11.5-28;0:11.5-25","Cash only",1],
+["The Halal Guys","food",5,40.761772,-73.979352,"W 53rd St and 6th Ave, New York, NY","c","The original cart. Chicken and gyro over rice with white sauce.","*:10-28;56:10-29","",1],
+["Omusubi Gonbei","food",5,40.75089,-73.97711,"370 Lexington Ave, New York, NY","c","Fresh rice balls, a few dollars each, near Grand Central.","12345:8-21;60:10-20","",1],
+["Kajiken","food",5,40.75206,-73.98637,"1001 6th Ave, New York, NY","cs","Brothless ramen by Bryant Park.","*:11.5-23","",1],
+["Bibble & Sip","cafe",5,40.76284,-73.98518,"253 W 51st St, New York, NY","w","Cream puffs and lattes, handy before Central Park.","*:8-20;6:8-18;0:9-20","",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
