@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>NYC trip map</title>
+<meta name="claude:search" content="A full-screen street map of New York City that shows saved places near you, like a walking directions app. Set where you are by tapping the map or typing a corner, address or subway stop. Colour-coded pins show food, shops and photobooths within a chosen walk, with minutes and routes; farther places fade to dots. Filter by type, vibe or date, save and rate places.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1c1e);--ink:light-dark(#16181b,#f2f3f4);--mut:light-dark(#62666c,#a3a8af);--line:light-dark(#e6e7e9,#35383c);--soft:light-dark(#f2f3f4,#292b2f);--act:light-dark(#1259d1,#86b1ff);--ok:light-dark(#14753c,#65cf8d);--no:light-dark(#b3261e,#ff9d94);--sh:0 2px 10px #0003,0 0 1px #0004;--w:light-dark(#9bd3e6,#10323f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--w);color:var(--ink);font:15px/1.4 "DM Sans",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}[hidden]{display:none!important}svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#map{position:fixed;inset:0}#load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg);padding:14px 18px;border-radius:14px;box-shadow:var(--sh);font-weight:600;width:210px;text-align:center}#load i{display:block;height:5px;border-radius:3px;background:var(--soft);margin-top:10px;overflow:hidden}#load b{display:block;height:100%;width:3%;background:var(--act)}
+#top{position:fixed;top:0;left:0;right:0;padding-top:12px;z-index:3;pointer-events:none}#top>*{pointer-events:auto}
+#sb{margin:0 12px;height:52px;border-radius:26px;background:var(--bg);box-shadow:var(--sh);display:flex;align-items:center;gap:10px;padding:0 6px 0 18px;font-size:20px}
+#q{flex:1;border:0;background:none;outline:0;font-size:16px;height:100%}#q::-webkit-search-cancel-button{display:none}#sb:focus-within{outline:2px solid var(--act)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:21px;position:relative}.ib em{position:absolute;right:4px;top:4px;min-width:18px;height:18px;border-radius:9px;background:var(--act);color:var(--bg);font:700 13px/18px "DM Sans";text-align:center}
+#res{margin:8px 12px 0;background:var(--bg);border-radius:18px;box-shadow:var(--sh);overflow:hidden auto;max-height:52vh}#res button{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 14px;min-height:56px;border-bottom:1px solid var(--line)}#res button:last-child{border:0}#res .th{width:38px;height:38px;border-radius:11px;font-size:18px}#res b{display:block;font-weight:600}#res .me{background:#1a73e8;border-radius:50%}#res p{margin:0;padding:16px;color:var(--mut)}
+#toast{position:fixed;left:16px;right:16px;top:76px;max-width:420px;margin:auto;z-index:8;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:500}#side{position:fixed;right:12px;z-index:2;display:grid;gap:8px;bottom:calc(var(--peek,150px) + 12px)}#side .ib{background:var(--bg);box-shadow:var(--sh)}#side #gps[aria-pressed=true]{background:#1a73e8;color:#fff}
+</style>
+<div id="map" aria-label="Street map"></div>
+<div id="toast" role="status" hidden></div><div id="load" role="status">Drawing the streets<i><b></b></i></div>
+<div id="top"><div id="sb"><svg class="i"><use href="#u-search"/></svg><input id="q" type="search" autocomplete="off" placeholder="Where are you, or find a place" aria-label="Set your location or find a place"><button class="ib" id="qx" hidden aria-label="Clear search"><svg class="i"><use href="#u-x"/></svg></button><button class="ib" id="fb" aria-label="Filters"><svg class="i"><use href="#u-sliders"/></svg><em id="fn" hidden></em></button></div><div id="res" hidden></div></div>
+<div id="side"><button class="ib" id="fit" aria-label="See the whole city"><svg class="i"><use href="#u-fit"/></svg></button><button class="ib" id="gps" aria-label="Find my location" aria-pressed="false" hidden><svg class="i"><use href="#u-nav"/></svg></button><button class="ib" id="near" aria-label="Back to near me" hidden style="color:#1a73e8"><svg class="i"><use href="#u-loc"/></svg></button></div>
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;height:calc(100% - 70px);background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -3px 18px #0003;z-index:4;display:flex;flex-direction:column;transform:translateY(var(--y,60%));transition:transform .28s cubic-bezier(.2,.8,.2,1)}#sheet.drag{transition:none}
+#grab{touch-action:none;padding:8px 0 0;cursor:grab;flex:none}#grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+#tabs{padding:0 16px 12px;border-bottom:1px solid var(--line)}#tabs b{display:block;font-size:20px;font-weight:700;line-height:1.2}#tabs span{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.min{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--soft);border-radius:14px;padding:3px;margin-top:10px}.min button{min-height:40px;border-radius:11px;font-weight:600;font-size:14px;color:var(--mut)}.min [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0003}.r .sv i{font:700 14px/1.1 "DM Sans";color:var(--ink);text-align:center}.wk{font-weight:700;color:light-dark(#1a62cc,#8ab4ff)}
+#sheet.det #tabs{display:none}#body{overflow-y:auto;overscroll-behavior:contain;flex:1;padding:0 16px calc(var(--hid,0px) + 30px)}
+h2{font-size:19px;font-weight:700;line-height:1.2;margin:0;padding:20px 0 6px}h2 button{display:flex;align-items:center;gap:6px;min-height:32px;text-align:left}h2 small{font-size:14px;color:var(--mut);font-weight:500}
+.r{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.th{width:52px;height:52px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:24px}
+.r h3{font-size:16px;font-weight:600;margin:0;line-height:1.25}.r h3 button{text-align:left;font-weight:600}.r p{margin:2px 0 0;font-size:14px;color:var(--mut)}.ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
+.sv{width:44px;height:44px;display:grid;place-items:center;font-size:22px;color:var(--mut);border-radius:50%}.sv[aria-pressed=true]{color:#d99a00}.sv[aria-pressed=true] svg{fill:currentColor}
+.pk{display:inline-block;background:light-dark(#fff0b8,#57450c);color:light-dark(#5a4300,#ffe28a);font-size:13px;font-weight:600;border-radius:6px;padding:0 7px;margin-left:6px;vertical-align:1px}
+#d .hd{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding-top:6px}#d h1{font-size:25px;line-height:1.12;font-weight:700;margin:0;letter-spacing:-.01em}#d .cl{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:20px}
+#d p{margin:6px 0 0}.mu{color:var(--mut)}
+.go{display:flex;gap:8px;overflow-x:auto;margin:14px -16px;padding:0 16px;scrollbar-width:none}.go>*{flex:none;height:44px;border-radius:22px;padding:0 16px;background:var(--soft);font-weight:600;display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit}.go>.m{background:var(--act);color:light-dark(#fff,#0c1a33)}.go [aria-pressed=true]{background:#f2b705;color:#2b2000}.go svg{font-size:18px}
+.box{border-top:1px solid var(--line);padding:13px 0;display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;font-size:15px}.box>svg{font-size:20px;color:var(--mut);margin-top:1px}
+.box table{border-spacing:0;margin-top:6px;width:100%;max-width:320px}.box td{padding:3px 0;color:var(--mut)}.box td+td{text-align:right;color:var(--ink)}.box tr.t td{font-weight:700;color:var(--ink)}
+summary{cursor:pointer;min-height:24px}.al{background:light-dark(#fff3cd,#463a12);border-radius:12px;padding:10px 14px;margin:12px 0 0!important;font-weight:500}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.rate button{min-height:50px;border-radius:14px;background:var(--soft);font-weight:600;font-size:14px}.rate [aria-pressed=true]{background:var(--c);color:#fff}
+.bl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 "DM Sans";color:#fff;margin-right:3px}
+.near{display:flex;gap:10px;align-items:center;padding:9px 0;width:100%;text-align:left}.near .th{width:38px;height:38px;border-radius:10px;font-size:18px}.near b{font-weight:600;display:block}
+.em{padding:34px 0;text-align:center;color:var(--mut)}.em button,#ap{background:var(--ink);color:var(--bg);font-weight:600;border-radius:23px;min-height:46px;padding:0 20px;margin-top:12px}
+#fl{position:fixed;inset:0;z-index:9;background:#0007;display:flex;align-items:flex-end;justify-content:center}#fl[hidden]{display:none}#fl>div{background:var(--bg);width:100%;max-width:520px;max-height:88%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px 24px}#fl h2{padding:16px 0 8px;font-size:17px}#fl h2:first-child{padding-top:0;font-size:22px}
+.op{display:flex;flex-wrap:wrap;gap:8px}.op button{min-height:42px;padding:0 14px;border-radius:21px;border:1.5px solid var(--line);font-weight:500}.op [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#ff{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}#ff #ap{margin:0}
+.maplibregl-ctrl-attrib{font-size:13px!important}.maplibregl-ctrl-bottom-left{bottom:var(--peek,150px)!important}
+@media(min-width:820px){#sheet{top:0;height:100%;width:400px;right:auto;border-radius:0;transform:none!important;padding-top:76px}#grab{cursor:default}#grab::before{display:none}#top{width:400px;right:auto;z-index:5}#body{padding-bottom:30px}#map{left:400px}#side{bottom:28px}.maplibregl-ctrl-bottom-left{bottom:0!important}#fl{align-items:center}#fl>div{border-radius:22px}}
+</style>
+<section id="sheet" aria-label="Places"><div id="grab"><div id="tabs"></div></div><div id="body"></div></section>
+<div id="fl" hidden role="dialog" aria-label="Filters"><div><h2>Filters</h2><div class="op" id="o-t"></div><h2>From</h2><div class="op" id="o-s"></div><h2>Open</h2><div class="op" id="o-d"></div><h2>Neighbourhood</h2><div class="op" id="o-a"></div><h2>Vibe</h2><div class="op" id="o-v"></div><div id="ff"><button class="chip" id="cf" style="justify-content:center;height:46px;border-radius:23px">Clear</button><button id="ap">Show places</button></div></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
+<script>
+{
+const IC={food:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/>',cafe:'<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',clothes:'<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/>',home:'<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2M20 18v2M12 4v9"/>',photo:'<path d="M12 5v16"/><path d="M20 19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4a5 5 0 0 0-4 2 5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>',booth:'<path d="M14 4a2 2 0 0 1 1.76 1l.49 1a2 2 0 0 0 1.75 1h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2a2 2 0 0 0 1.76-1l.49-1A2 2 0 0 1 10 4z"/><circle cx="12" cy="13" r="3"/>',bar:'<path d="M12 12 4.2 4.2A.7.7 0 0 1 4.7 3h14.6a.7.7 0 0 1 .5 1.2zM12 12v10M7 22h10"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',sliders:'<path d="M3 6h10M17 6h4M3 12h4M11 12h10M3 18h12M19 18h2"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',fit:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',mark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',nav:'<path d="M3 11 22 2l-9 19-2-8z"/>',check:'<path d="M20 6 9 17l-5-5"/>',pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',train:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M12 3v8M8 21l2-4M16 21l-2-4M8.5 14h.01M15.5 14h.01"/>',walk:'<circle cx="13" cy="4" r="1.6"/><path d="m9 21 3-6 3 2 1 4M12 15l-1-5 3-2 2 3 3 1M11 10l-3 1-1 3"/>',loc:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3-9 9"/>',tag:'<path d="M12 3H5a2 2 0 0 0-2 2v7l9 9 9-9z"/><path d="M7.5 7.5h.01"/>'};
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),I=n=>`<svg class="i" aria-hidden="true"><use href="#u-${n}"/></svg>`;
+$('defs').innerHTML=Object.entries(IC).map(([k,v])=>`<symbol id="u-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
+const T={food:['Food','#d93f2b'],cafe:['Cafes','#8a5628'],clothes:['Clothes','#1f5fc4'],home:['Home','#b36b00'],photo:['Books and photo','#7440a3'],booth:['Photobooths','#c91b7c'],bar:['Bar booths','#565b63']};
+const A=['Lower East Side and Chinatown','East Village and Union Square','SoHo and Nolita','West Village and Chelsea','Tribeca and Battery Park','Midtown and Upper East Side','Greenpoint','Williamsburg','Bushwick and around','Dumbo and Fort Greene'];
+const V={v:'Worn-in vintage',d:'Designer resale',m:'Quiet and minimal',o:'Old New York',c:'Cheap and quick',f:'Film and photo',b:'Good browsing',s:'Sit-down meal',n:'Night out',w:'Sweet stuff'};
+// name, types, area, lat, lon, address, vibes, line, hours, note, suggested. Hours: days:open-close (0=Sun, 24h, 26 = 2 AM), then | December dates that differ (x = closed)
+const D=[
+["Katz's Delicatessen","food",0,40.722233,-73.987429,"205 E Houston St, New York, NY","os","The old-school pastrami deli. Loud, bright, no frills.","*:8-23;5:8-24;6:0-24;0:0-23|31:8-21","",0],
+["Jin Mei Dumpling","food",0,40.7129395,-73.9965684,"25B Henry St, New York, NY","c","Tiny takeaway dumpling counter.","*:11-20.5","",0],
+["Shu Jiao Fu Zhou","food",0,40.7174109,-73.9920876,"295 Grand St, New York, NY","c","Peanut noodles and pork-chive dumplings for a few dollars.","*:8-20","Bring cash",0],
+["Cheong Fun Cart","food",0,40.7176885,-73.9962285,"159 Hester St, New York, NY","c","Rice rolls made to order on the street.","*:7-12;16:7-14;0:7-12.5","Mornings only, bring cash",0],
+["Free Agency","clothes",0,40.7162553,-73.9915122,"85 Hester St, New York, NY","vb","Small streetwear labels mixed with vintage.","*:12-20","",0],
+["Colbo","clothes,cafe",0,40.7165595,-73.9912397,"51 Orchard St, New York, NY","mb","Soft tailoring, records and a coffee bar in one room.","*:11-19|31:11-17","",0],
+["Leisure Centre","clothes",0,40.7155274,-73.9903578,"48 Hester St, New York, NY","v","True vintage with a $20 rack outside.","*:12-19","",0],
+["Luke's","clothes",0,40.7181107,-73.9904389,"261 Broome St, New York, NY","d","Tight edit of designer resale and streetwear.","34560:13-19","",0],
+["Brut Archives","clothes",0,40.7159007,-73.9915092,"68 Hester St, New York, NY","v","Paris label making new clothes from workwear and military shapes.","*:11-19.5|31:11-18","",0],
+["AUTOPHOTO","booth",0,40.71951,-73.98978,"121 Orchard St, New York, NY","fb","Photobooth museum with 8 analog booths and a Polaroid one.","234560:12-22","",0],
+["Old Friend Photobooth, Allen St","booth",0,40.7205176,-73.990004,"145 Allen St, New York, NY","f","Black-and-white film booth on the pavement. Expect a line.","*:10-22","Card or tap only",0],
+["The Ripple Room","bar",0,40.7204451,-73.9935856,"183 Bowery, New York, NY","fn","1970s-style lounge with a film booth by the door.","0123:16-26;456:16-27","21+ only",0],
+["Mei Lai Wah","food",0,40.7151726,-73.9989063,"41 Mott St, New York, NY","co","Pineapple buns stuffed with roast pork. Fits your cheap Chinatown run.","*:8.5-20","",1],
+["Scarr's Pizza","food",0,40.7157238,-73.9916115,"35 Orchard St, New York, NY","co","Retro slice shop, steps from Colbo and Brut. Compare it with L'Industrie.","*:11.5-23;46:11.5-24;5:11.5-26|31:11.5-23","",1],
+["Golden Diner","food",0,40.7124413,-73.9940177,"123 Madison St, New York, NY","s","Asian-American diner known for honey butter pancakes. A backup if Bubby's is slammed.","*:9-22|31:9-16.5","Long waits",1],
+["Chad Senzel","clothes",0,40.7192021,-73.9916924,"139 Eldridge St, New York, NY","vd","Small, well-edited vintage shop. Closest in feel to Leisure Centre.","134560:12-19","",1],
+["Self Edge","clothes",0,40.7209564,-73.989051,"157 Orchard St, New York, NY","mb","Japanese repro denim and heavy knits, next to the photobooths.","*:12-19","",1],
+["International Center of Photography","photo",0,40.7182297,-73.989171,"84 Ludlow St, New York, NY","f","Photography museum with changing shows. Two minutes from AUTOPHOTO.","*:10.5-18.5;4:10.5-20","Check what's showing",1],
+["Smashy Burger","food",1,40.7361924,-73.9890465,"42 Union Sq E, New York, NY","c","Thin, crisp smash burgers by Union Square.","*:11-22","",0],
+["Sunday Morning","food",1,40.7224214,-73.9830058,"29 Avenue B, New York, NY","w","Cinnamon rolls, served warm.","*:9-16;60:10-16","Lines before opening",0],
+["Apollo Bagels","food",1,40.7287547,-73.9847935,"242 E 10th St, New York, NY","c","Blistered sourdough bagels, open-faced.","*:7-17|31:7-15","",0],
+["Soothr","food",1,40.7323017,-73.9873417,"204 E 13th St, New York, NY","s","Thai noodles in a warm, dim room.","*:12-15.5,17-22;56:12-15.5,17-23","",0],
+["La Cabra","cafe",1,40.7294459,-73.9868353,"152 2nd Ave, New York, NY","mw","Danish roaster. Light coffee and a cardamom bun.","*:7-18;60:8-18","",0],
+["Otto's Shrunken Head","bar",1,40.7294629,-73.9786985,"538 E 14th St, New York, NY","fno","Tiki dive with a leopard-print booth backdrop.","2340:16-25;56:16-26","Check under-21 entry",0],
+["Librae Bakery","cafe",1,40.7281186,-73.9907524,"35 Cooper Sq, New York, NY","w","Middle Eastern-leaning bakery. Go for the pistachio croissant.","*:7.5-16.5;5:7.5-17;60:8-17","",1],
+["Stock Vintage","clothes",1,40.7328765,-73.9880194,"143 E 13th St, New York, NY","vo","Early American workwear and leather, almost next door to Soothr.","234560:12-18","Call first, hours can slip",1],
+["Mast Books","photo",1,40.7247207,-73.9843259,"72 Avenue A, New York, NY","mbf","Calm shop for used and rare art and photo books.","*:12-20","",1],
+["Outside In Cafe","cafe",2,40.7208267,-73.9994439,"31 Crosby St, New York, NY","m","Coffee at the back of a shop, with a hidden patio.","*:7-19;6:8-19;0:8-18|31:8-17","",0],
+["Aimé Leon Dore","clothes,cafe",2,40.7222993,-73.9959041,"224 Mulberry St, New York, NY","mb","Wood-panelled flagship with its own cafe.","*:11-19;0:12-18|31:11-17","",0],
+["Buck Mason SoHo","clothes",2,40.721517,-73.9997835,"486 Broadway, New York, NY","m","Clean American basics, plus coffee and a lounge upstairs.","*:8-20;0:8-19","",0],
+["INA Men","clothes",2,40.7228743,-73.9943087,"19 Prince St, New York, NY","d","Long-running designer consignment, men's side.","*:12-19","",0],
+["New York or Nowhere","clothes",2,40.7231729,-73.9971765,"250 Lafayette St, New York, NY","b","City-pride sweatshirts, tees and caps from a tiny shop.","*:11-19;560:10-19|31:11-17","Often a line",0],
+["The Re:Shop NoHo","booth",2,40.72972,-73.99305,"734 Broadway, New York, NY","fv","Vintage clothing store with a black-and-white film booth.","","Confirm this branch is open",0],
+["The Folly","bar",2,40.7272629,-74.0000069,"92 W Houston St, New York, NY","fn","Nautical basement pub with a sharp film booth.","0123:15-24;4:15-26;56:13-28","Check under-21 entry",0],
+["Thai Diner","food",2,40.7207143,-73.99565,"186 Mott St, New York, NY","s","Thai food done as an all-day American diner. The livelier cousin of Soothr.","123:8.5-22.5;45:8.5-23.5;6:10-23.5;0:10-22.5","",1],
+["Double RL","clothes",2,40.7237499,-74.0024628,"381 W Broadway, New York, NY","vb","Ralph Lauren's worn Americana line. Worth it for the room alone.","*:11-19|27:11-21,31:11-17","",1],
+["Blue in Green","clothes",2,40.7206625,-74.0027787,"8 Greene St, New York, NY","m","Specialist in Japanese denim.","*:12-20;0:12-19","",1],
+["Drake's","clothes",2,40.7204483,-74.0029011,"327 Canal St, New York, NY","m","English knitwear, shirts and soft tailoring. Try things on, then hunt second-hand.","*:11-19;0:12-18|26:x,31:11-17","",1],
+["Dashwood Books","photo",2,40.7261038,-73.9935282,"33 Bond St, New York, NY","fb","A shop for photography books only. The best add for a film trip.","*:12-18|31:x","",1],
+["L'Industrie, West Village","food",3,40.7332224,-74.0049081,"104 Christopher St, New York, NY","c","The Manhattan branch, close to Magnolia.","*:12-22","Long lines",0],
+["Magnolia Bakery","food",3,40.7358946,-74.00491,"401 Bleecker St, New York, NY","wo","The original shop. Get the banana pudding.","*:9.5-22;56:9.5-23|31:10-22","",0],
+["Bobo","food",3,40.7344552,-74.0026304,"181 W 10th St, New York, NY","s","Townhouse French bistro. Pricier than the rest of the list.","1234:17-22;5:17-23;6:11-23;0:11-22","Check this is the Bobo you meant",0],
+["Soapology","home",3,40.7393132,-74.003077,"67 8th Ave, New York, NY","b","Soaps, scrubs and candles you can test at the sink.","*:9-23","",0],
+["Greenwich Letterpress","home",3,40.7340613,-74.0005639,"15 Christopher St, New York, NY","b","Cards, stickers and small paper gifts.","1234:10-18;56:11-19;0:12-18|26:x","",0],
+["Goods for the Study","home",3,40.7331466,-73.9987782,"50 W 8th St, New York, NY","mb","Serious pens, notebooks and desk things, near Greenwich Letterpress.","*:10-20","",1],
+["Printed Matter","photo",3,40.7506953,-74.0059269,"231 11th Ave, New York, NY","fb","Artist books and zines, including plenty of photo work.","23456:11-19;0:11-18|31:11-18","",1],
+["Bubby's","food,booth",4,40.719819,-74.0083829,"120 Hudson St, New York, NY","sfo","Pancake brunch upstairs, film booth in the hallway downstairs.","*:8-22","",0],
+["Philip Williams Posters","photo",4,40.7151633,-74.0087077,"122 Chambers St, New York, NY","bo","Huge stock of original vintage posters.","23456:10-19","",0],
+["El Vez","booth",4,40.7147519,-74.0155483,"259 Vesey St, New York, NY","fs","Big Mexican restaurant with a vintage booth.","1234:11.5-22;5:11.5-23;6:11-23;0:11-22","",0],
+["Church Street Surplus","clothes",4,40.720144,-74.003561,"327 Church St, New York, NY","vo","Racks of real military surplus and old coats. Good value next to the vintage shops.","3456:11-18","",1],
+["Le Relais de Venise","food",5,40.7588609,-73.9696081,"155 E 54th St, New York, NY","s","One set menu: salad, then steak frites in two rounds.","*:11.75-14.75,17.5-22.5;60:11.75-15,17.5-22.5","",0],
+["Gentlemen's Resale","clothes",5,40.7740999,-73.9532889,"322 E 81st St, New York, NY","d","Designer menswear on consignment.","*:12-19;0:12-18","",0],
+["The Lodge at Bryant Park","booth",5,40.7537764,-73.9835764,"Bryant Park, New York, NY","f","Film booth beside the ice rink.","","Crowded over the holidays",0],
+["Acre","food,home",6,40.7262812,-73.9546988,"64 Meserole Ave, Brooklyn, NY","ms","Japanese lunch boxes, sandos and homeware.","*:8-17|29:x,30:x,31:x","",0],
+["Cafe MSMN","cafe",6,40.7199334,-73.9460286,"150 Bayard St, Brooklyn, NY","m","Big industrial room with a tattoo studio at the back.","*:8-17;0:9-17","",0],
+["Tula House","home",6,40.726445,-73.955107,"59 Meserole Ave, Brooklyn, NY","mb","Plant shop across from Acre.","*:11-19|31:11-16","",0],
+["Twins Lounge","bar",6,40.7263177,-73.9519866,"732 Manhattan Ave, Brooklyn, NY","fn","Two-level bar with pool and a film booth.","*:16-27;56:15-28","Physical ID; check under-21 entry",0],
+["Radio Bakery","cafe",6,40.7323915,-73.9550678,"135 India St, Brooklyn, NY","w","Focaccia sandwiches and laminated pastry. Start a Greenpoint day here.","*:7.5-15.5|26:x","Long lines",1],
+["Taqueria Ramirez","food",6,40.7278729,-73.9569589,"94 Franklin St, Brooklyn, NY","c","Tiny Mexico City-style taco counter. Order the suadero.","234560:12-22|31:x","",1],
+["Kettl Tea","cafe",6,40.7295258,-73.9581513,"70 Greenpoint Ave, Brooklyn, NY","m","Japanese tea shop with matcha whisked to order. Same calm as Acre.","*:9-19;6:9-20|31:9-15","",1],
+["CIBONE O'TE at 50 Norman","home",6,40.7246661,-73.9537297,"50 Norman Ave, Brooklyn, NY","mb","Tokyo design shop: ceramics, knives, small objects. Two blocks from Acre.","*:11-20|30:11-17,31:x","",1],
+["Dobbin Street Vintage Co-op","home",6,40.7247784,-73.9541147,"39 Norman Ave, Brooklyn, NY","vb","Several dealers of vintage furniture, clothes and objects, across from 50 Norman.","*:12-19","",1],
+["Yoseka Stationery","home",6,40.7285107,-73.959155,"63 West St, Brooklyn, NY","b","Pens, inks and paper from Taiwan and Japan.","1234:13-19;560:10-19|26:x,27:x,28:x,29:x,30:x,31:x","",1],
+["L'Industrie, Williamsburg","food",7,40.7116053,-73.9578691,"254 S 2nd St, Brooklyn, NY","c","The original. Thin slices with burrata.","*:12-22","Also at 197 Grand St, Manhattan",0],
+["10 ft Single by Stella Dallas","clothes",7,40.7144459,-73.9535337,"285 N 6th St, Brooklyn, NY","v","Packed rails of vintage menswear, military and denim.","*:12-19.25|31:x","",0],
+["Stella Dallas Living","clothes,home",7,40.7146109,-73.9535933,"281 N 6th St, Brooklyn, NY","vb","Antique dresses, rugs and textiles. Mostly womenswear.","*:12-19.25|31:x","",0],
+["FF&E","home",7,40.7072957,-73.9452306,"109 Montrose Ave, Brooklyn, NY","mb","Small home and gift shop.","45:14-19;60:10-17|26:x,27:x,31:x","",0],
+["Old Friend Photobooth, Berry St","booth",7,40.7152504,-73.9624064,"243 Berry St, Brooklyn, NY","f","The Brooklyn pavement booth.","*:10-22","Card or tap only",0],
+["Brooklyn Film Camera","booth,photo",7,40.712425,-73.939662,"855 Grand St, Brooklyn, NY","fb","Film, Polaroids and used cameras, plus a vintage booth.","*:11-20;6:10-20","",0],
+["Union Pool","bar",7,40.7149712,-73.9514538,"484 Union Ave, Brooklyn, NY","fn","Bar and music venue, a block from Stella Dallas.","1234:16-26;5:16-28;6:14-28;0:14-26","Check under-21 entry",0],
+["Bushwick Country Club","bar",7,40.7110994,-73.9477951,"618 Grand St, Brooklyn, NY","fn","Silly, friendly dive bar.","*:17-28;60:15-28","Check under-21 entry",0],
+["Birdy's","bar",8,40.6975567,-73.9315018,"1215 Myrtle Ave, Brooklyn, NY","fn","Dive bar with pinball. Booth is at the back.","*:14-28","Check under-21 entry",0],
+["Hank's Bar","bar",8,40.698632,-73.9341222,"613 Bushwick Ave, Brooklyn, NY","fn","Leather couches and a yard with a food truck.","1234:16-26;56:14-26;0:14-24","Check under-21 entry",0],
+["Marco's","bar",8,40.6947296,-73.9309421,"1071 Broadway, Brooklyn, NY","fn","Low-key bar with a backyard.","1234:17-28;560:14-28","Check under-21 entry",0],
+["The Coyote Club","bar",8,40.6886051,-73.9418374,"417 Throop Ave, Brooklyn, NY","fn","Dim Bed-Stuy neighbourhood bar.","*:16-28;60:14-28","Check under-21 entry",0],
+["Carousel","bar",8,40.7059505,-73.9220843,"36 Wyckoff Ave, Brooklyn, NY","fn","1970s cocktail bar with a conversation pit.","*:14-26;0:14-24","Check under-21 entry",0],
+["Carmelo's","bar",8,40.7027604,-73.9205215,"1544 Dekalb Ave, Brooklyn, NY","fn","Two busy floors with pool tables.","*:16-28","Check under-21 entry",0],
+["Lou's Athletic Club","bar",8,40.7002117,-73.9210791,"384 Knickerbocker Ave, Brooklyn, NY","fn","Cheap, cheerful sports bar.","123:14-26;45:14-28;6:12-28;0:12-26","Check under-21 entry; cash only",0],
+["Bootleg Bar","bar",8,40.6987447,-73.9172199,"1438 Myrtle Ave, Brooklyn, NY","fn","Pool bar with a back patio.","*:17-28;60:14-28","Check under-21 entry",0],
+["Old Stanley's Bar","bar",8,40.7010028,-73.9140111,"226 Wyckoff Ave, Brooklyn, NY","fno","Old wood bar with a big yard.","*:14-28;60:12-28","Check under-21 entry",0],
+["TV Eye","bar",8,40.6978544,-73.9052185,"1647 Weirfield St, Ridgewood, NY","fn","Punk-leaning music venue in Queens.","120:17-26;3456:17-28","Check under-21 entry",0],
+["SEY Coffee","cafe",8,40.7053167,-73.9324176,"18 Grattan St, Brooklyn, NY","m","Very light roasts in a bare, skylit warehouse. For La Cabra fans.","*:7-17;60:8-17|26:9-17","",1],
+["Crowley Vintage","clothes",9,40.7024356,-73.981423,"80 Hudson Ave, Brooklyn, NY","v","Classic British and Ivy tailoring from another era.","","Message before you go",0],
+["Yu Interiors","home",9,40.6860284,-73.9727325,"15 Greene Ave, Brooklyn, NY","b","Furniture, lamps and candles in Fort Greene.","*:12-19;1:9-19","",0],
+["Front General Store","clothes",9,40.7025494,-73.9872752,"143 Front St, Brooklyn, NY","vb","Vintage knits, workwear and silver. Pair it with Crowley, a short walk away.","*:11.5-19.5;0:10.5-18.5|30:11.5-17.5,31:x","",1]
+];
+const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
+ return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
+// time in New York
+const ny=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(q=>[q.type,q.value]));return{d:`${p.year}-${p.month}-${p.day}`,h:+p.hour+p.minute/60}};
+const add=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*864e5).toISOString().slice(0,10),dow=d=>new Date(d+'T12:00Z').getUTCDay();
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const hrs=(p,d)=>d in p.s?p.s[d]:p.w[dow(d)];
+const tm=h=>{h=h%24;const m=Math.round(h%1*60),q=Math.floor(h);return`${q%12||12}${m?':'+String(m).padStart(2,'0'):''} ${q<12?'AM':'PM'}`},span=r=>r?r.map(([a,b])=>a===0&&b===24?'Open 24 hours':`${tm(a)}–${tm(b)}`).join(', '):'Closed';
+const odd=d=>/01-01|12-25/.test(d);
+function stat(p){if(!p.hk)return[null,'Hours not listed'];const n=ny();const y=hrs(p,add(n.d,-1));if(y&&!odd(add(n.d,-1)))for(const[a,b]of y)if(b>24&&n.h<b-24)return[1,'Open',`until ${tm(b)}`];
+ if(odd(n.d))return[null,'Holiday today, check hours'];const t=hrs(p,n.d);if(t)for(const[a,b]of t){if(n.h>=a&&n.h<b)return[1,'Open',b===24&&a===0?'all day':`until ${tm(b)}`];if(n.h<a)return[0,'Closed',`opens ${tm(a)}`]}
+ for(let k=1;k<9;k++){const d=add(n.d,k),r=hrs(p,d);if(r)return[0,'Closed',`opens ${k===1?'tomorrow':DN[dow(d)]} ${tm(r[0][0])}`]}return[0,'Closed','']}
+const sth=p=>{const s=stat(p);return s[0]===null?E(s[1]):`<span class="${s[0]?'ok':'no'}">${s[1]}</span>${s[2]?' · '+s[2]:''}`};
+let S={};try{S=JSON.parse(localStorage.getItem('nyc-map')||'{}')||{}}catch(e){}S.star=S.star||{};S.been=S.been||{};
+const keep=()=>{try{localStorage.setItem('nyc-map',JSON.stringify(S))}catch(e){}};
+const F={tab:'all',t:new Set(),a:new Set(),v:new Set(),d:'',now:false,q:''};let sel=null,map=null,ready=false,ST=[],snap=2,N=null,ME=null,city=false,H=0,ys=[0,0,0];
+const wide=()=>innerWidth>=820;
+const tabok=p=>F.tab==='all'||(F.tab==='star'?S.star[p.n]:F.tab==='been'?S.been[p.n]:p.pick);
+const hay=P.map(p=>[p.n,p.l,p.ad,A[p.a],...p.t.map(t=>T[t][0]),...[...p.v].map(v=>V[v])].join(' ').toLowerCase());
+const show=()=>P.filter(p=>tabok(p)&&(!F.t.size||p.t.some(t=>F.t.has(t)))&&(!F.a.size||F.a.has(p.a))&&(!F.v.size||[...p.v].some(v=>F.v.has(v)))&&(!F.d||(p.hk&&hrs(p,F.d)))&&(!F.now||stat(p)[0]===1)&&F.q.split(/\s+/).every(w=>hay[p.i].includes(w)));
+if(![5,10,15,20,30].includes(S.min))S.min=15;
+const C=p=>T[p.t[0]][1],m=(a,b)=>Math.hypot((a.x-b.x)*.7578,a.y-b.y)*111320,wm=d=>Math.max(1,Math.round(d*1.28/80)),street=p=>p.ad.split(',')[0];
+// walking network: distances along real streets from the blue dot
+const UX=.7578*1.1132,UY=1.1132; // metres per 1e-5 degree
+function graph(w){const[nm,c,ed]=w,n=c.length/2,adj=Array.from({length:n},()=>[]);ed.forEach((e,i)=>{adj[e[0]].push(i);adj[e[1]].push(i)});N={nm,c,ed,adj,n,key:nm.map(nrm)};P.forEach(p=>p.at=snapE(p.x,p.y))}
+const pl=e=>{const a=[[N.c[2*e[0]],N.c[2*e[0]+1]]];for(let i=8;i<e.length;i+=2)a.push([e[i],e[i+1]]);a.push([N.c[2*e[1]],N.c[2*e[1]+1]]);return a};
+function snapE(x,y){x*=1e5;y*=1e5;let b=1e9,r=null;N.ed.forEach((e,i)=>{const X0=N.c[2*e[0]],Y0=N.c[2*e[0]+1];if(Math.abs(X0-x)>700||Math.abs(Y0-y)>700)return;const a=pl(e);let run=0,tot=0,hit=null;for(let k=1;k<a.length;k++){const ax=(a[k-1][0]-x)*UX,ay=(a[k-1][1]-y)*UY,bx=(a[k][0]-x)*UX,by=(a[k][1]-y)*UY,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||.01,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(l*l))),d=Math.hypot(ax+t*dx,ay+t*dy);if(d<b){b=d;hit={k,at:run+t*l,q:[a[k-1][0]+t*(a[k][0]-a[k-1][0]),a[k-1][1]+t*(a[k][1]-a[k-1][1])]}}run+=l}tot=run;if(hit)r={e:i,f:hit.at/tot,k:hit.k,q:hit.q,off:b}});return r}
+function walk(o){const d=new Float64Array(N.n).fill(1e9),pv=new Int32Array(N.n).fill(-1),h=[],push=(k,v)=>{let i=h.length;h.push([k,v]);while(i){const q=(i-1)>>1;if(h[q][0]<=h[i][0])break;[h[q],h[i]]=[h[i],h[q]];i=q}},pop=()=>{const r=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[i][0]<=h[c][0])break;[h[i],h[c]]=[h[c],h[i]];i=c}}return r};
+ const e=N.ed[o.e];d[e[0]]=o.f*e[2]+o.off;d[e[1]]=(1-o.f)*e[2]+o.off;push(d[e[0]],e[0]);push(d[e[1]],e[1]);while(h.length){const[k,v]=pop();if(k>d[v])continue;for(const i of N.adj[v]){const g=N.ed[i],u=g[0]===v?g[1]:g[0],w=k+g[2];if(w<d[u]){d[u]=w;pv[u]=i;push(w,u)}}}return{d,pv}}
+const SP=78; // metres a minute, about 4.7 km/h
+function away(p){const a=p.at,o=ME.at,e=N.ed[a.e];if(a.e===o.e)return Math.abs(a.f-o.f)*e[2]+a.off;return Math.min(ME.d[e[0]]+a.f*e[2],ME.d[e[1]]+(1-a.f)*e[2])+a.off}
+function route(p){const a=p.at,o=ME.at,e=N.ed[a.e],A=pl(e);if(a.e===o.e){const m=o.f<=a.f?A.slice(o.k,a.k):A.slice(a.k,o.k).reverse();return[[ME.x*1e5,ME.y*1e5],o.q,...m,a.q,[p.x*1e5,p.y*1e5]]}
+ const s=ME.d[e[0]]+a.f*e[2]<=ME.d[e[1]]+(1-a.f)*e[2];let v=s?e[0]:e[1];const out=[[p.x*1e5,p.y*1e5],a.q,...(s?A.slice(0,a.k).reverse():A.slice(a.k))];while(ME.pv[v]>=0){const g=N.ed[ME.pv[v]],q=pl(g);if(g[1]===v)q.reverse();out.push(...q);v=g[0]===v?g[1]:g[0]}
+ const O=N.ed[o.e],B=pl(O);out.push(...(v===O[0]?B.slice(0,o.k):B.slice(o.k).reverse()),o.q,[ME.x*1e5,ME.y*1e5]);return out.reverse()}
+const mins=p=>ME&&p.mn!==undefined?p.mn:null,isN=p=>!ME||p.mn<=S.min;
+function nrm(t){return t.toLowerCase().replace(/[.,']/g,'').replace(/\b(\d+)(st|nd|rd|th)\b/g,'$1').replace(/\b(street|avenue|east|west|north|south|place|road|boulevard|square|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b/g,w=>({street:'st',avenue:'ave',east:'e',west:'w',north:'n',south:'s',place:'pl',road:'rd',boulevard:'blvd',square:'sq',first:'1',second:'2',third:'3',fourth:'4',fifth:'5',sixth:'6',seventh:'7',eighth:'8',ninth:'9',tenth:'10'}[w])).replace(/\s+/g,' ').trim()}
+let HD=[],HP=[];const hood=(x,y)=>HP.find(h=>h.r.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>y)!==(r[j][1]>y)&&x<(r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c}))?.n||HD.reduce((b,h)=>{const q=m(h,{x,y});return q<b[0]?[q,h.n]:b},[1e9,''])[1];
+const at=i=>({x:N.c[2*i]/1e5,y:N.c[2*i+1]/1e5});
+function corner(x,y){const o=snapE(x,y);if(!o)return'Your spot';const e=N.ed[o.e],v=o.f<.5?e[0]:e[1],s=[...new Set([e[3],...N.adj[v].map(i=>N.ed[i][3])])].map(i=>N.nm[i]).filter(Boolean);return s.length>1?`${s[0]} and ${s[1]}`:s[0]||hood(x,y)||'Your spot'}
+function hits(q){const g=/(-?\d{2}\.\d+)[^\d.-]+(-?\d{2}\.\d+)/.exec(q);if(g){const y=+g[1],x=-Math.abs(+g[2]);return inside(x,y)?[{l:N?corner(x,y):'Pasted location',s:'From pasted coordinates',x,y}]:[]}
+ const k=nrm(q),out=[],toks=(a,b)=>{const t=a.split(' '),n=b.split(' ');return t.every(z=>n.some(w=>w===z||z.length>1&&!/^\d+$/.test(z)&&w.startsWith(z)))};
+ const pn=P.map(p=>[p,p.n.toLowerCase()]).filter(([,n])=>n.includes(q)).sort((a,b)=>a[1].indexOf(q)-b[1].indexOf(q)).slice(0,4).map(([p])=>({p}));
+ const cr=/^(.+?)\s*(?:&|\band\b|\bat\b|\/|\bx\b)\s*(.+)$/.exec(k);
+ if(N&&cr){const[,a,b]=cr,A=new Set,B=new Set;N.key.forEach((n,i)=>{if(!n)return;if(toks(a,n))A.add(i);if(toks(b,n))B.add(i)});const seen=[];for(let i=0;i<N.n&&out.length<5;i++){const s=[...new Set(N.adj[i].map(e=>N.ed[e][3]))];const u=s.find(z=>A.has(z)),v=s.find(z=>B.has(z)&&z!==u);if(u===undefined||v===undefined)continue;const c=at(i),l=`${N.nm[u]} and ${N.nm[v]}`;if(seen.some(z=>z.l===l&&m(z,c)<400))continue;seen.push({l,...c});out.push({l,s:'Corner, '+hood(c.x,c.y),...c})}}
+ const ad=/^(\d+)\s+(.+)$/.exec(k);
+ if(N&&ad){const no=+ad[1],nx=ad[2],seen=[];for(const e of N.ed){if(!N.key[e[3]]||!toks(nx,N.key[e[3]]))continue;for(const j of[4,6]){const lo=e[j],hi=e[j+1];if(!lo||no<lo||no>hi||(lo-no)%2)continue;const a=pl(e),f=hi>lo?(no-lo)/(hi-lo):.5,x0=a[0],x1=a[a.length-1],c={x:(x0[0]+f*(x1[0]-x0[0]))/1e5,y:(x0[1]+f*(x1[1]-x0[1]))/1e5};if(seen.some(z=>m(z,c)<300)||out.length>5)continue;seen.push(c);out.push({l:`${no} ${N.nm[e[3]]}`,s:'Address, '+hood(c.x,c.y),...c})}}}
+ const sk=k.replace(/ (station|subway|stop)$/,'');const st=[];for(const s of ST){if(st.length<3&&nrm(s.n.replace(/-/g,' ')).includes(sk)&&!st.some(z=>z.l===s.n&&m(z,s)<150))st.push({l:s.n,s:`Subway ${s.r}, ${hood(s.x,s.y)}`,x:s.x,y:s.y})}
+ const hd=HD.filter(h=>h.n.toLowerCase().startsWith(q)).slice(0,2).map(h=>({l:h.n,s:'Neighbourhood',x:h.x,y:h.y}));
+ const more=pn.length+out.length+st.length+hd.length?[]:P.filter(p=>q.split(/\s+/).every(w=>hay[p.i].includes(w))).sort((a,b)=>(a.mn??0)-(b.mn??0)).slice(0,6).map(p=>({p}));
+ const kw=!cr&&!ad&&pn.length<3&&!more.length?P.filter(p=>!pn.some(z=>z.p===p)&&q.length>3&&hay[p.i].includes(q)).sort((a,b)=>(a.mn??0)-(b.mn??0)).slice(0,3).map(p=>({p})):[];
+ return[...out,...pn,...hd,...st,...kw,...more].slice(0,9)}
+const inside=(x,y)=>x>-74.03&&x<-73.896&&y>40.677&&y<40.786;
+// live location: browsers allow this only when the map is opened at its own https address, not inside another page
+let wid=null,tt=0;const say=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)};
+function gps(on){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null}S.live=on?1:0;keep();$('gps').setAttribute('aria-pressed',!!on);if(!on)return;let first=true;
+ wid=navigator.geolocation.watchPosition(g=>{const x=g.coords.longitude,y=g.coords.latitude;if(!inside(x,y)){gps(false);say('You are outside the area this map covers, which is Manhattan below 86th St and north Brooklyn.');return}
+  if(first){first=false;setMe(x,y,'your location')}else if(!ME||m(ME,{x,y})>20){ME={x,y,l:'your location'};compute();S.me={x,y,l:ME.l,t:Date.now()};keep();chips();if(sel===null){const t=$('body').scrollTop;list();$('body').scrollTop=t}paint()}},
+ e=>{if(!first&&e.code!==1)return;gps(false);say(e.code===1?'Location is turned off for this site. Allow it in your browser settings, then try again.':'Could not find your location. Try again, or tap your spot on the map.')},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
+const canGps=window.top===window&&isSecureContext&&'geolocation'in navigator;
+let HR=[];const res=()=>{const q=$('q').value.trim().toLowerCase();$('qx').hidden=!q;$('res').hidden=!q;if(!q)return;HR=hits(q);$('res').innerHTML=HR.map((h,i)=>h.p?`<button data-h="${i}" style="--c:${C(h.p)}"><span class="th">${I(h.p.t[0])}</span><span><b>${E(h.p.n)}</b><span class="mu">${E(street(h.p))}</span></span><span class="wk">${mins(h.p)!==null?h.p.mn+' min':''}</span></button>`:`<button data-h="${i}"><span class="th me">${I('loc')}</span><span><b>${E(h.l)}</b><span class="mu">${E(h.s)}</span></span><span class="wk">I'm here</span></button>`).join('')||`<p>${N?'No match. Try a corner like "Orchard and Grand", an address, or a subway stop.':'Still loading streets…'}</p>`};
+const hush=()=>{$('q').value='';res();$('q').blur()};
+function compute(){if(!ME||!N)return;ME.at=snapE(ME.x,ME.y);if(!ME.at){ME=null;return}Object.assign(ME,walk(ME.at));P.forEach(p=>p.mn=Math.max(1,Math.round(away(p)/SP)))}
+function setMe(x,y,l,quiet){ME={x,y,l:l||(N?corner(x,y):'Your spot')};compute();if(!ME)return;S.me={x,y,l:ME.l,t:Date.now()};keep();sel=null;city=false;chips();list();if(!quiet)snapTo(2);paint();frame()}
+const frame=()=>{if(!ready)return;if(!ME||city)return fit(show());const r=S.min*SP*.72/111320,b=new maplibregl.LngLatBounds([ME.x-r/.7578,ME.y-r],[ME.x+r/.7578,ME.y+r]);map.fitBounds(b,{padding:{...pad(),top:84},maxZoom:17,duration:650})};
+function chips(){const n=F.t.size+F.a.size+F.v.size+(F.d||F.now?1:0)+(F.tab==='all'?0:1);$('fn').hidden=!n;$('fn').textContent=n;const c=ME?show().filter(isN).length:0;$('near').hidden=!ME;
+ $('tabs').innerHTML=ME?`<b>${c} ${c===1?'place':'places'} within ${S.min} min</b><span>Walking from ${E(ME.l)}</span><div class="min" role="group" aria-label="Walking time">${[5,10,15,20,30].map(k=>`<button data-min="${k}" aria-pressed="${S.min===k}">${k} min</button>`).join('')}</div>`:`<b>Where are you?</b><span style="white-space:normal">Tap your spot on the map, or type a corner, address or subway stop.</span>`}
+const row=p=>`<article class="r" data-p="${p.i}" style="--c:${C(p)}"><span class="th">${I(p.t[0])}</span><div><h3><button>${E(p.n)}</button>${p.pick&&F.tab!=='pick'?'<span class="pk">Suggested</span>':''}</h3><p>${mins(p)!==null?`<span class="wk">${p.mn} min walk</span> · `:''}${sth(p)}</p><p>${E(p.l)}</p></div><button class="sv" data-star="${p.i}" aria-pressed="${!!S.star[p.n]}" aria-label="Want to go: ${E(p.n)}">${I('mark')}</button></article>`;
+const RT={love:['Loved it','#14753c'],ok:['It was fine','#b36b00'],no:['Not for me','#b3261e']};
+function list(){$('sheet').classList.remove('det');const v=show();let h='';
+ if(F.tab==='been'&&v.length){for(const[k,[n]]of[...Object.entries(RT),['1',['Not rated yet']]]){const g=v.filter(p=>(RT[S.been[p.n]]?S.been[p.n]:'1')===k);if(g.length)h+=`<h2>${n} <small>${g.length}</small></h2>`+g.map(row).join('')}}
+ else if(ME&&v.length){const s=[...v].sort((a,b)=>a.mn-b.mn),a=s.filter(isN),b=s.filter(p=>!isN(p));h=(a.length?a.map(row).join(''):`<div class="em">Nothing on your list within ${S.min} minutes. The closest is ${E(b[0].n)}, ${b[0].mn} min away.</div>`)+(b.length?`<h2>Farther away <small>${b.length}</small></h2>`+b.map(row).join(''):'')}
+ else A.forEach((a,i)=>{const g=v.filter(p=>p.a===i);const o=Object.keys(T);g.sort((x,y)=>o.indexOf(x.t[0])-o.indexOf(y.t[0]));if(g.length)h+=`<h2><button data-area="${i}">${a} <small>${g.length}</small></button></h2>`+g.map(row).join('')});
+ $('body').innerHTML=h||`<div class="em">${F.tab==='star'&&!Object.keys(S.star).length?'Nothing saved yet. Tap the bookmark on any place to add it here.':F.tab==='been'&&!Object.keys(S.been).length?'Nowhere yet. Open a place and tap Been, then rate it.':'Nothing matches those filters.'}<br><button data-clear>Clear filters</button></div>`}
+const SC={1:'#d82233',2:'#d82233',3:'#d82233',4:'#009952',5:'#009952',6:'#009952',7:'#9a38a1',A:'#0062cf',C:'#0062cf',E:'#0062cf',B:'#eb6800',D:'#eb6800',F:'#eb6800',M:'#eb6800',G:'#5a8f1f',J:'#8e5c33',Z:'#8e5c33',L:'#6f7378',S:'#6f7378',N:'#b58900',Q:'#b58900',R:'#b58900',W:'#b58900'};
+const bul=r=>r.split(' ').map(c=>`<span class="bl" style="background:${SC[c]||'#565b63'}">${E(c)}</span>`).join('');
+function detail(){$('sheet').classList.add('det');const p=P[sel],n=ny(),b=S.been[p.n],q=encodeURIComponent(p.n+', '+p.ad);
+ const near=P.filter(o=>o!==p).map(o=>[o,m(p,o)]).sort((a,b)=>a[1]-b[1]).slice(0,5),st=ST.map(s=>[s,m(p,s)]).sort((a,b)=>a[1]-b[1]).filter((s,i,a)=>a.findIndex(z=>z[0].n===s[0].n&&z[0].r===s[0].r)===i).slice(0,2);
+ const wk=[0,1,2,3,4,5,6].map(k=>add(n.d,k));
+ $('body').innerHTML=`<div id="d" style="--c:${C(p)}"><div class="hd"><h1>${E(p.n)}</h1><button class="cl" data-close aria-label="Back to list">${I('x')}</button></div>
+ <p class="mu">${p.t.map((t,i)=>i?T[t][0].toLowerCase():T[t][0]).join(' and ')} · ${A[p.a]}${p.pick?'<span class="pk">Suggested</span>':''}</p><p>${mins(p)!==null?`<span class="wk">${p.mn} min walk</span> <span class="mu">from ${E(ME.l)}</span><br>`:''}${sth(p)}</p>
+ <div class="go"><a class="m" href="https://www.google.com/maps/dir/?api=1&travelmode=walking${ME?`&origin=${ME.y.toFixed(5)},${ME.x.toFixed(5)}`:''}&destination=${q}" target="_blank" rel="noopener">${I('nav')}Directions</a><button data-star="${p.i}" aria-pressed="${!!S.star[p.n]}">${I('mark')}${S.star[p.n]?'Saved':'Want to go'}</button><button data-been="${p.i}" aria-pressed="${!!b}">${I('check')}Been</button><button data-here="${p.i}">${I('loc')}I'm here</button><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${I('img')}Photos</a></div>
+ ${b?`<div class="rate">${Object.entries(RT).map(([k,[t,c]])=>`<button data-rate="${k}" style="--c:${c}" aria-pressed="${b===k}">${t}</button>`).join('')}</div>`:''}
+ <p style="font-size:17px">${E(p.l)}</p>${p.note?`<p class="al">${E(p.note)}</p>`:''}
+ <div style="height:14px"></div>
+ <div class="box">${I('pin')}<div>${E(p.ad)}</div></div>
+ ${p.hk?`<div class="box">${I('clock')}<details><summary>Hours this week</summary><table>${wk.map((d,i)=>`<tr class="${i?'':'t'}"><td>${i?DN[dow(d)]:'Today'}${d in p.s?', holiday hours':''}</td><td>${odd(d)?'Check first':span(hrs(p,d))}</td></tr>`).join('')}</table></details></div>`:''}
+ ${st.length?`<div class="box">${I('train')}<div>${st.map(([s,d])=>`<div style="margin-bottom:5px">${bul(s.r)} ${E(s.n)} <span class="mu">${wm(d)} min walk</span></div>`).join('')}</div></div>`:''}
+ <div class="box">${I('tag')}<div>${[...p.v].map(v=>V[v]).join(', ')}</div></div>
+ <div class="box">${I('walk')}<div><b>Close by</b>${near.map(([o,d])=>`<button class="near" data-p="${o.i}" style="--c:${C(o)}"><span class="th">${I(o.t[0])}</span><span><b>${E(o.n)}</b><span class="mu">about ${wm(d)} min walk</span></span></button>`).join('')}</div></div></div>`;$('body').scrollTop=0}
+// sheet
+const PK=()=>ME?142:92;
+function snapTo(k){snap=k;H=$('sheet').offsetHeight;ys=[0,H-Math.round(innerHeight*.46),H-PK()];const y=wide()?0:ys[k];$('sheet').style.setProperty('--y',y+'px');$('body').style.setProperty('--hid',y+'px');document.documentElement.style.setProperty('--peek',(wide()?0:k===0?PK():H-y)+'px')}
+const pad=()=>wide()?{top:60,bottom:60,left:60,right:60}:{top:132,bottom:(snap===2?PK():Math.round(innerHeight*.46))+24,left:44,right:44};
+{const g=$('grab');let y0=null,b=0,y=0,t0=0;g.addEventListener('pointerdown',e=>{if(wide())return;y0=e.clientY;b=ys[snap];y=b;t0=Date.now()});
+ addEventListener('pointermove',e=>{if(y0===null)return;y=Math.max(0,Math.min(ys[2],b+e.clientY-y0));if(Math.abs(e.clientY-y0)>4){$('sheet').classList.add('drag');$('sheet').style.setProperty('--y',y+'px')}});
+ const up=()=>{if(y0===null)return;y0=null;const moved=y-b,fast=Math.abs(moved)/(Date.now()-t0+1)>.5;$('sheet').classList.remove('drag');if(Math.abs(moved)<5)return;let k=ys.reduce((a,v,i)=>Math.abs(v-y)<Math.abs(ys[a]-y)?i:a,0);if(fast&&k===snap)k=Math.max(0,Math.min(2,snap+Math.sign(moved)));snapTo(k)};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+// map
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+let G={};
+function style(){const k=dark(),c=k?{w:'#10323f',l:'#26282c',sw:'#303338',st:'#474b52',hi:'#6d5a35',p:'#1d3a2a',t:'#c9ccd1',th:'#26282c',hd:'#e4e6e9',pt:'#8fc7a2',pa:'#3a4a40',num:'#8f959d',wt:'#6fa9bf'}:{w:'#9bd3e6',l:'#efeeea',sw:'#e2e0da',st:'#ffffff',hi:'#ffd98a',p:'#c4e6bd',t:'#4c5158',th:'#ffffff',hd:'#30343a',pt:'#2f7140',pa:'#a9cfa2',num:'#83878d',wt:'#2f7f9c'};
+ const wid=(x,min)=>['interpolate',['exponential',2],['zoom'],11,min*.5,13.5,['max',min,['*',['+',['get','w'],x],.0595]],20,['*',['+',['get','w'],x],5.39]];
+ const L=(id,src,filter,paint,extra={})=>({id,type:'line',source:src,filter,paint,layout:{'line-cap':'round','line-join':'round'},...extra});
+ const road=['in',['get','k'],['literal',['s','a','r','h']]];
+ const sub=['match',['get','r'],...Object.entries({1:'#d82233',4:'#009952',7:'#9a38a1',A:'#0062cf',B:'#eb6800',G:'#6cbe45',J:'#8e5c33',L:'#7c858c',N:'#f6bc26'}).flat(),'#888'];
+ const cat=['match',['get','t'],...Object.entries(T).flatMap(([a,b])=>[a,b[1]]),'#000'];
+ const txt=(id,src,filter,layout,paint,extra={})=>({id,type:'symbol',source:src,filter,layout:{'text-font':['Medium'],...layout},paint:{'text-halo-width':1.6,...paint},...extra});
+ return{version:8,glyphs:'gl://{fontstack}/{range}',sources:G,layers:[{id:'w',type:'background',paint:{'background-color':c.w}},
+ {id:'land',type:'fill',source:'a',filter:['==',['get','k'],'land'],paint:{'fill-color':c.l}},{id:'park',type:'fill',source:'a',filter:['==',['get','k'],'park'],paint:{'fill-color':c.p}},
+ L('path','s',['==',['get','k'],'p'],{'line-color':c.pa,'line-width':['interpolate',['linear'],['zoom'],14,.6,18,3],'line-dasharray':[2,1.6]},{minzoom:14}),
+ L('sw','s',road,{'line-color':c.sw,'line-width':wid(24,1)},{minzoom:15}),
+ L('al','s',['in',['get','k'],['literal',['a','r']]],{'line-color':c.st,'line-width':wid(0,.6)},{minzoom:13}),
+ L('st','s',['==',['get','k'],'s'],{'line-color':c.st,'line-width':wid(0,.9)}),L('hi','s',['==',['get','k'],'h'],{'line-color':c.hi,'line-width':wid(0,2)}),
+ L('sub','a',['==',['get','k'],'sub'],{'line-color':sub,'line-width':['interpolate',['linear'],['zoom'],11,1.2,16,3],'line-opacity':.28}),
+ {id:'one',type:'symbol',source:'s',filter:['all',['==',['get','o'],1],['==',['get','k'],'s']],minzoom:16,layout:{'symbol-placement':'line','symbol-spacing':170,'icon-image':k?'arw-d':'arw','icon-size':['interpolate',['linear'],['zoom'],16,.45,19,.9],'icon-rotation-alignment':'map'}},
+ txt('num','n',['has','t'],{'text-field':['get','t'],'text-size':['interpolate',['linear'],['zoom'],17,11,19,14],'text-rotate':['get','a'],'text-rotation-alignment':'map','text-font':['Regular']},{'text-color':c.num,'text-halo-color':c.l},{minzoom:16.8}),
+ txt('wt','wl',['has','n'],{'text-field':['get','n'],'text-size':14,'text-rotate':['get','a']},{'text-color':c.wt,'text-halo-width':0}),
+ {id:'reach',type:'line',source:'g',filter:['==',['get','k'],'reach'],layout:{'line-cap':'round'},paint:{'line-color':k?'#3f6fb8':'#a9cbfb','line-opacity':k?.55:.7,'line-width':['interpolate',['exponential',1.7],['zoom'],11,1,14,3.2,17,13,19,34]}},
+ txt('pl','a',['==',['get','k'],'pl'],{'text-field':['get','n'],'text-size':12,'text-max-width':7},{'text-color':c.pt,'text-halo-color':c.p},{minzoom:15}),
+ txt('sl','s',['all',['!=',['get','n'],''],['in',['get','k'],['literal',['s','h']]]],{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','n'],'text-size':['interpolate',['linear'],['zoom'],13,11,16,13,19,17],'symbol-sort-key':['-',0,['get','w']],'text-padding':4},{'text-color':c.t,'text-halo-color':c.th},{minzoom:13}),
+ txt('hood','a',['==',['get','k'],'hood'],{'text-field':['get','n'],'text-size':['interpolate',['linear'],['zoom'],11,12,14,16],'text-max-width':7,'text-padding':8},{'text-color':c.hd,'text-halo-color':c.l},{maxzoom:14.6}),
+ {...txt('sta','a',['==',['get','k'],'st'],{'icon-image':'metro','icon-size':['interpolate',['linear'],['zoom'],14,.7,17,1],'text-field':['step',['zoom'],'',15,['format',['get','n'],{},'\n',{},['get','r'],{'font-scale':.9}]],'text-size':12,'text-anchor':'left','text-justify':'left','text-offset':[1.1,0],'text-optional':true,'text-max-width':9},{'text-color':c.t,'text-halo-color':c.l}),minzoom:13.6},
+ {id:'rtc',type:'line',source:'g',filter:['==',['get','k'],'route'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':9}},{id:'rt',type:'line',source:'g',filter:['==',['get','k'],'route'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1a73e8','line-width':5.5}},
+ {id:'dot',type:'circle',source:'p',paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,['case',['==',['get','z'],1],4,3],15,['case',['==',['get','z'],1],7,5]],'circle-color':cat,'circle-stroke-color':k?'#1b1c1e':'#fff','circle-stroke-width':['case',['==',['get','z'],1],1.8,1],'circle-stroke-opacity':['case',['==',['get','z'],1],1,.6],'circle-opacity':['case',['==',['get','z'],0],.5,['==',['get','b'],1],.45,1]}},
+ {id:'pin',type:'symbol',source:'p',filter:pf(),layout:{'icon-image':['concat',['get','t'],['case',['==',['get','f'],1],'-f','']],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],11,.62,14,.85,17,1],'icon-padding':0,'symbol-sort-key':['-',['get','i'],['*',['get','f'],1000]],'icon-allow-overlap':['step',['zoom'],false,14.6,true],'text-font':['Medium'],'text-field':['step',['zoom'],['get','m'],13.6,['format',['get','n'],{},'\n',{},['get','m'],{'font-scale':.95,'text-color':k?'#8ab4ff':'#1a62cc'}]],'text-size':13,'text-optional':true,'text-max-width':9,'text-variable-anchor-offset':['left',[1.4,-1.5],'right',[-1.4,-1.5],'top',[0,.2]],'text-justify':'auto'},paint:{'icon-opacity':['case',['==',['get','b'],1],.55,1],'text-color':k?'#fff':cat,'text-halo-color':k?'#1b1c1e':'#fff','text-halo-width':1.8}},
+ {id:'on',type:'symbol',source:'p',filter:['==',['get','i'],sel??-1],layout:{'icon-image':['get','t'],'icon-anchor':'bottom','icon-size':1.45,'icon-allow-overlap':true,'icon-ignore-placement':true,'text-font':['Medium'],'text-field':['format',['get','n'],{},'\n',{},['get','m'],{'text-color':k?'#8ab4ff':'#1a62cc'}],'text-size':15,'text-anchor':'top','text-offset':[0,.3],'text-allow-overlap':true},paint:{'text-color':k?'#fff':'#16181b','text-halo-color':k?'#1b1c1e':'#fff','text-halo-width':2}},
+ {id:'me0',type:'circle',source:'g',filter:['==',['get','k'],'me'],paint:{'circle-radius':22,'circle-color':'#1a73e8','circle-opacity':.2}},{id:'me',type:'circle',source:'g',filter:['==',['get','k'],'me'],paint:{'circle-radius':8.5,'circle-color':'#1a73e8','circle-stroke-color':'#fff','circle-stroke-width':3.5}}]}}
+const pf=()=>['all',['!=',['get','i'],sel??-1],['==',['get','z'],1]];
+function geo(){const f=[],L=(k,c)=>({type:'Feature',properties:{k},geometry:{type:'LineString',coordinates:c.map(q=>[q[0]/1e5,q[1]/1e5])}});if(ME&&N){const lim=S.min*SP;for(const e of N.ed)if(Math.max(ME.d[e[0]],ME.d[e[1]])<=lim)f.push(L('reach',pl(e)));if(sel!==null)f.push(L('route',route(P[sel])))}if(ME)f.push({type:'Feature',properties:{k:'me'},geometry:{type:'Point',coordinates:[ME.x,ME.y]}});return{type:'FeatureCollection',features:f}}
+const pts=()=>({type:'FeatureCollection',features:show().map(p=>({type:'Feature',properties:{i:p.i,n:p.n,t:p.t[0],f:S.star[p.n]?1:0,b:S.been[p.n]?1:0,z:isN(p)?1:0,m:mins(p)!==null?p.mn+' min':''},geometry:{type:'Point',coordinates:[p.x,p.y]}}))});
+function img(id){let s,w=68,h=84;const M=/^(\w+?)(-f)?$/.exec(id);if(id==='metro'){w=h=40;s=`<rect x="2" y="2" width="36" height="36" rx="9" fill="#1b2a4a" stroke="#fff" stroke-width="2.5"/><path d="M11 29V12l9 10 9-10v17" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`}
+ else if(id.startsWith('arw')){w=h=40;s=`<path d="M6 20h26M23 12l9 8-9 8" fill="none" stroke="${id==='arw'?'#a9adb3':'#8d939b'}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`}
+ else if(M&&T[M[1]])s=`<path d="M34 81C31 74 6 58 6 33a28 28 0 0 1 56 0c0 25-25 41-28 48z" fill="${T[M[1]][1]}" stroke="#fff" stroke-width="4"/><g transform="translate(17.5 16.5) scale(1.38)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${IC[M[1]]}</g>${M[2]?'<circle cx="54" cy="13" r="11" fill="#f2b705" stroke="#fff" stroke-width="3"/>':''}`;else return null;
+ return new Promise(r=>{const m=new Image(w,h);m.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(m,0,0,w,h);r(x.getImageData(0,0,w,h))};m.onerror=()=>r(null);m.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`)})}
+const bounds=ps=>{const b=new maplibregl.LngLatBounds();ps.forEach(p=>b.extend([p.x,p.y]));return b};
+const fit=(ps,mz=16)=>{if(ready&&ps.length)map.fitBounds(bounds(ps),{padding:pad(),maxZoom:mz,duration:600})};
+const paint=()=>{if(!ready)return;map.getSource('p').setData(pts());map.getSource('g').setData(geo());map.setFilter('pin',pf());map.setFilter('on',['==',['get','i'],sel??-1])};
+function pick(i){sel=i;const p=P[i];if(!show().includes(p)){clear();chips()}detail();if(snap!==1)snapTo(1);paint();if(!ready)return;if(ME){const b=bounds([p]);b.extend([ME.x,ME.y]);if(p.mn<=45)route(p).forEach(q=>b.extend([q[0]/1e5,q[1]/1e5]));map.fitBounds(b,{padding:pad(),maxZoom:17,duration:650})}else map.fitBounds([[p.x,p.y],[p.x,p.y]],{padding:pad(),maxZoom:Math.max(map.getZoom(),16.3),duration:650})}
+function close(){sel=null;list();if(ME)snapTo(2);paint();frame()}
+const upd=()=>{chips();sel=null;list();paint();frame()};
+let SZ=3924564,got=0;
+async function load(f){const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);if(!r.body)return r.json();const rd=r.body.getReader(),out=[];for(;;){const{done,value}=await rd.read();if(done)break;out.push(value);got+=value.length;$('load').querySelector('b').style.width=Math.min(97,got/SZ*100)+'%'}return JSON.parse(await new Blob(out).text())}
+async function boot(){try{
+ const[s,a,n,g,w]=await Promise.all(['streets.json','areas.json','numbers.json','glyphs.json','walk.json'].map(load)),fc=f=>({type:'geojson',data:{type:'FeatureCollection',features:f},maxzoom:15,tolerance:.2});
+ ST=a.filter(f=>f.properties.k==='st').map(f=>({n:f.properties.n,r:f.properties.r,x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));HP=a.filter(f=>f.properties.k==='hp').map(f=>({n:f.properties.n,r:f.geometry.coordinates}));HD=a.filter(f=>f.properties.k==='hood').map(f=>({n:f.properties.n,x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));graph(w);if(S.me&&Date.now()-S.me.t<432e5&&!ME)ME={x:S.me.x,y:S.me.y,l:S.me.l};if(ME)compute();chips();if(sel===null){list();snapTo(snap)}else detail();
+ const gl=Object.fromEntries(g.map(z=>[z.font,z.data]));
+ maplibregl.addProtocol('gl',async q=>{const[,f,r]=/gl:\/\/(.+?)\/(.+)/.exec(q.url);const b=r==='0-255'?gl[decodeURIComponent(f)]:'';return{data:Uint8Array.from(atob(b||''),c=>c.charCodeAt(0)).buffer}});
+ G={s:fc(s),a:fc(a),n:fc(n),p:{type:'geojson',data:pts()},g:{type:'geojson',data:geo()},wl:{type:'geojson',data:{type:'FeatureCollection',features:[['Hudson River',-74.0165,40.745,-72],['East River',-73.9705,40.7285,-80],['East River',-73.979,40.7075,-15]].map(([n,x,y,a])=>({type:'Feature',properties:{n,a},geometry:{type:'Point',coordinates:[x,y]}}))}}};
+ map=new maplibregl.Map({container:'map',style:style(),bounds:bounds(P.filter(p=>p.y<40.7365&&p.x<-73.935)),fitBoundsOptions:{padding:pad()},maxBounds:[[-74.12,40.61],[-73.82,40.84]],minZoom:10.5,maxZoom:19.5,dragRotate:false,pitchWithRotate:false,attributionControl:false});
+ map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Streets and parks: NYC Open Data. Subway: MTA'}),'bottom-left');if(wide())map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ const want=new Set();map.on('styleimagemissing',async e=>{if(want.has(e.id))return;want.add(e.id);const d=await img(e.id);if(d&&!map.hasImage(e.id))map.addImage(e.id,d,{pixelRatio:2});want.delete(e.id)});
+ for(const id of[...Object.keys(T).flatMap(t=>[t,t+'-f']),'metro','arw','arw-d']){const d=await img(id);if(d&&!map.hasImage(id))map.addImage(id,d,{pixelRatio:2})}
+ const go=()=>{if(ready)return;ready=true;$('load').remove();document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');paint();if(sel!==null)pick(sel);else if(ME)frame();if(canGps){$('gps').hidden=false;if(S.live)gps(true)}};map.loaded()?go():map.once('load',go);
+ map.on('click',e=>{const r=16,b=[[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]];const h=map.queryRenderedFeatures(b,{layers:['on','pin','dot']});if(!$('res').hidden)return hush();if(!h.length){if(sel!==null)return close();if(e.lngLat.lng<-74.03||e.lngLat.lng>-73.896||e.lngLat.lat<40.677||e.lngLat.lat>40.786)return;if(wid!==null)gps(false);setMe(e.lngLat.lng,e.lngLat.lat);return}
+  const best=h.map(f=>{const p=P[f.properties.i],q=map.project([p.x,p.y]);return[p.i,Math.min(Math.hypot(q.x-e.point.x,q.y-e.point.y),f.layer.id==='dot'?99:Math.hypot(q.x-e.point.x,q.y-24-e.point.y))]}).sort((a,b)=>a[1]-b[1])[0][0];pick(best)});
+ map.on('dragstart',()=>{$('q').blur();if(!wide()&&snap<2&&sel===null)snapTo(2)});
+ map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:['pin','dot']}).length?'pointer':''});
+ const re=()=>{G.p.data=pts();G.g.data=geo();map.setStyle(style())};new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);
+ window.__map=map}catch(e){console.error(e);$('load').textContent='The map could not load here. The list still works.'}}
+// filters
+function opts(){const n=ny().d,b=(k,v,t,on)=>`<button data-${k}="${v}" aria-pressed="${on}">${t}</button>`;$('o-t').innerHTML=Object.entries(T).map(([k,[n]])=>b('t',k,I(k)+' '+n,F.t.has(k))).join('');$('o-s').innerHTML=[['all','Everything'],['star','Want to go'],['been','Been'],['pick','Suggested']].map(([k,n])=>b('tab',k,n,F.tab===k)).join('');$('o-d').innerHTML=b('now','1','Open now',F.now)+[0,1,2,3,4,5,6,7,8,9].map(k=>add(n,k)).filter(d=>!odd(d)).map((d,i)=>b('fd',d,`${i&&d!==n?DN[dow(d)].slice(0,3)+' '+(+d.slice(8)):d===n?'Today':DN[dow(d)].slice(0,3)+' '+(+d.slice(8))}`,F.d===d)).join('');$('o-a').innerHTML=A.map((a,i)=>b('fa',i,a,F.a.has(i))).join('');$('o-v').innerHTML=Object.entries(V).map(([k,v])=>b('fv',k,v,F.v.has(k))).join('');$('ap').textContent=ME?`Show ${show().filter(isN).length} nearby`:`Show ${show().length} places`}
+const tog=(s,v)=>s.has(v)?s.delete(v):s.add(v);
+const clear=()=>{F.t.clear();F.a.clear();F.v.clear();F.d='';F.now=false;F.tab='all'};
+document.addEventListener('click',e=>{if(e.target===$('fl')){$('fl').hidden=true;return}const b=e.target.closest('button,[data-p]');if(!b||b.closest('a'))return;const d=b.dataset;
+ if('star'in d){const n=P[d.star].n;S.star[n]?delete S.star[n]:S.star[n]=1;keep();chips();const y=$('body').scrollTop;sel===null?list():detail();$('body').scrollTop=y;paint()}
+ else if('been'in d){const n=P[d.been].n;S.been[n]?delete S.been[n]:S.been[n]=1;keep();chips();detail();paint()}
+ else if('rate'in d){S.been[P[sel].n]=d.rate;keep();detail()}
+ else if('h'in d){const h=HR[d.h];hush();h.p?pick(h.p.i):(wid!==null&&gps(false),setMe(h.x,h.y,h.l))}
+ else if(b.id==='gps')gps(wid===null);
+ else if('here'in d){const p=P[d.here];if(wid!==null)gps(false);setMe(p.x,p.y,p.n)}
+ else if('min'in d){S.min=+d.min;keep();chips();list();paint();frame()}
+ else if('t'in d){tog(F.t,d.t);opts()}else if('now'in d){F.now=!F.now;F.d='';opts()}else if('tab'in d){F.tab=d.tab;opts()}
+ else if('area'in d){if(!wide())snapTo(1);fit(show().filter(p=>p.a==d.area))}
+ else if('close'in d)close();else if('clear'in d){clear();upd()}
+ else if('fd'in d){F.d=F.d===d.fd?'':d.fd;F.now=false;opts()}else if('fa'in d){tog(F.a,+d.fa);opts()}else if('fv'in d){tog(F.v,d.fv);opts()}
+ else if(b.id==='fb'){opts();$('fl').hidden=false}else if(b.id==='ap'){$('fl').hidden=true;upd()}else if(b.id==='cf'){clear();opts()}
+ else if(b.id==='fit'){city=true;sel=null;list();if(!wide())snapTo(2);paint();fit(show())}else if(b.id==='near'){city=false;sel=null;list();if(!wide())snapTo(2);paint();frame()}else if(b.id==='qx')hush();
+ else{const r=b.closest('[data-p]');if(r)pick(+r.dataset.p)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('fl').hidden)$('fl').hidden=true;else if($('q').value)hush();else if(sel!==null)close()}if(e.key==='Enter'&&e.target===$('q'))$('res').querySelector('button')?.click()});
+$('q').oninput=res;
+let vw=innerWidth;addEventListener('resize',()=>{const s=innerWidth!==vw;vw=innerWidth;snapTo(snap);if(s&&ready&&sel===null)frame()});
+chips();list();snapTo(2);boot();
+}
+</script></body></html>
