@@ -310,7 +310,10 @@ const D=[
 ["Capsule NYC","clothes",11,40.8115,-73.953659,"383 W 125th St, New York, NY","b","Streetwear, sneakers and caps on 125th St, including Polo.","*:11-19.5","",1],
 ["Cooper Hewitt Shop","home,photo",10,40.784295,-73.957818,"2 E 91st St, New York, NY","b","Design objects, books and posters at the design museum in the Carnegie mansion.","*:10-18","",1],
 ["Blacker & Kooby","home",10,40.783112,-73.953217,"1390 Lexington Ave, New York, NY","b","Stationery shop with pens, wrapping paper and small gifts.","123456:9.5-17.75","",1],
-["NiLu","home",11,40.804456,-73.948347,"191 Malcolm X Blvd, New York, NY","b","Harlem gift shop with local art, prints and souvenirs.","*:10-20;560:11-20","",1]];
+["NiLu","home",11,40.804456,-73.948347,"191 Malcolm X Blvd, New York, NY","b","Harlem gift shop with local art, prints and souvenirs.","*:10-20;560:11-20","",1],
+["Macy's Herald Square","clothes,home",5,40.750482,-73.988294,"151 W 34th St, New York, NY","ob","The giant old department store. Look for the original wooden escalators.","*:10-21;5:10-22;6:9-22|31:10-18","Holiday crowds; hours shift around New Year",1],
+["Saks Fifth Avenue","clothes",5,40.758138,-73.977256,"611 5th Ave, New York, NY","ob","Designer floors, animated holiday windows and a light show on the front after dark.","1346:11-19;25:10-20;0:12-18|26:10-21,28:11-20,29:11-20,30:11-20,31:9-18","Expensive; good for browsing",1],
+["Cartier Mansion","clothes",5,40.759551,-73.976038,"653 5th Ave, New York, NY","ob","Jewellery and watches in a grand old townhouse, famously traded for a pearl necklace.","*:10-19;0:12-18|26:10-20,27:11-19,28:10-20,29:10-20,30:10-20,31:10-16","Expensive; good for browsing",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
