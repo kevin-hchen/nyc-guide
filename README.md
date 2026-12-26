@@ -1,1 +1,4 @@
 # nyc-guide
+## Credits
+
+Place photos come from Wikimedia Commons under the licence shown on each photo. The interface follows Apple's Human Interface Guidelines, using the MIT-licensed SudewaJay/apple-design-skill as a reference.
