@@ -290,7 +290,27 @@ const D=[
 ["Word Up Books","photo",11,40.837733,-73.938269,"2113 Amsterdam Ave, New York, NY","b","Volunteer-run community bookshop with new and used books, many in Spanish.","23:12-20;456:12-18|26:x,31:x","",1],
 ["Elsa La Reina","food",11,40.843852,-73.937952,"1249 St Nicholas Ave, New York, NY","c","Crisp chicharron by the pound or on a plate with yuca and tostones.","*:10-21","",1],
 ["Malecon","food",11,40.846401,-73.93862,"4141 Broadway, New York, NY","cs","Dominican rotisserie chicken in big portions.","*:9-23;56:9-24","",1],
-["Buunni Coffee","cafe",11,40.868165,-73.920528,"4961 Broadway, New York, NY","m","Bright, roomy coffee shop near the top of the island.","*:7.5-16.5;60:8-16.5","",1]];
+["Buunni Coffee","cafe",11,40.868165,-73.920528,"4961 Broadway, New York, NY","m","Bright, roomy coffee shop near the top of the island.","*:7.5-16.5;60:8-16.5","",1],
+["Aesop, Upper West Side","home",10,40.775942,-73.979616,"219 Columbus Ave, New York, NY","m","On Columbus Ave, near Faherty and Patagonia. Soaps, scents and incense.","*:11-19|31:11-18","",1],
+["Aesop, Madison Ave","home",10,40.777533,-73.961526,"1070 Madison Ave, New York, NY","m","Skincare and scents to try, on the Madison Ave shopping stretch.","*:10-18","",1],
+["Aesop, 3rd Ave","home",10,40.766437,-73.963381,"1140 3rd Ave, New York, NY","m","Small Upper East Side shop for soaps, scents and gifts.","*:11-19;0:11-18|31:11-18","",1],
+["Aesop, Rockefeller Center","home",5,40.758254,-73.978094,"610 5th Ave, New York, NY","m","A calm stop in the middle of Rockefeller Center.","*:11-19;0:11-18|31:11-18","",1],
+["Aesop, Chelsea","home",3,40.744928,-74.002202,"174 9th Ave, New York, NY","m","Neighbourhood branch with very friendly staff.","*:11-19;0:11-18|31:11-18","",1],
+["Aesop, Gansevoort","home",3,40.739296,-74.007264,"60 Gansevoort St, New York, NY","m","By the Whitney, with a room just for fragrance.","*:11-19;0:11-18.5|31:11-18","",1],
+["Aesop, Bleecker St","home",3,40.73375,-74.004294,"341 Bleecker St, New York, NY","m","Has a big copper sink to try the soaps. Steps from Buck Mason and Bandit.","*:11-19|26:10.5-19,27:10.5-19,31:11-18","",1],
+["Aesop, Nolita","home",2,40.722911,-73.993961,"226 Elizabeth St, New York, NY","m","Close to Aimé Leon Dore and INA.","*:11-19|26:10-19,27:10-19,31:11-18","",1],
+["Aesop, West Broadway","home",2,40.725672,-74.001155,"438 W Broadway, New York, NY","m","SoHo branch, near Double RL.","*:11-19|31:11-18","",1],
+["Aesop, Williamsburg","home",7,40.717194,-73.962345,"85 N 3rd St, Brooklyn, NY","m","The Brooklyn branch, an easy add to Tracksmith and Buck Mason.","*:11-19|31:11-18","",1],
+["Sid Mashburn","clothes",10,40.773067,-73.964721,"926 Madison Ave, New York, NY","m","Classic American tailoring, shirts and denim, with relaxed, friendly staff.","123456:10-18|31:10-16","Expensive; good for browsing",1],
+["J.Crew Men's Shop","clothes",10,40.776556,-73.962187,"1040 Madison Ave, New York, NY","m","Menswear-only J.Crew in a dim, clubby room.","*:10-19;0:11-18|31:10-18","",1],
+["Todd Snyder, Upper East Side","clothes",10,40.78068,-73.958782,"1165 Madison Ave, New York, NY","m","Uptown branch with an in-house tailor.","*:10-18;0:11-17|31:10-17","",1],
+["Matiell Consignment","clothes",10,40.780154,-73.954532,"163 E 87th St, New York, NY","d","Mostly women's, but the men's section has suits and casual designer pieces.","12345:12-19;6:11-19","",1],
+["Frank Stella Clothiers","clothes",10,40.783494,-73.97474,"440 Columbus Ave, New York, NY","o","Independent menswear shop on Columbus: sweaters, coats and good trousers.","*:10-19;0:12-18","",1],
+["Marine Layer","clothes",10,40.782774,-73.975092,"420 Columbus Ave, New York, NY","m","Soft California basics: tees, hoodies and jackets.","*:10-19;0:10-18","",1],
+["Capsule NYC","clothes",11,40.8115,-73.953659,"383 W 125th St, New York, NY","b","Streetwear, sneakers and caps on 125th St, including Polo.","*:11-19.5","",1],
+["Cooper Hewitt Shop","home,photo",10,40.784295,-73.957818,"2 E 91st St, New York, NY","b","Design objects, books and posters at the design museum in the Carnegie mansion.","*:10-18","",1],
+["Blacker & Kooby","home",10,40.783112,-73.953217,"1390 Lexington Ave, New York, NY","b","Stationery shop with pens, wrapping paper and small gifts.","123456:9.5-17.75","",1],
+["NiLu","home",11,40.804456,-73.948347,"191 Malcolm X Blvd, New York, NY","b","Harlem gift shop with local art, prints and souvenirs.","*:10-20;560:11-20","",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
