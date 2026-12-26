@@ -27,7 +27,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #load,#toast{position:fixed;left:50%;translate:-50% 0;z-index:8;border-radius:24px;font-weight:600;font-size:15px;line-height:20px}
 #load{top:38%;padding:16px 22px;width:210px;text-align:center}#load i{display:block;height:4px;border-radius:2px;background:var(--fill);margin-top:12px;overflow:hidden}#load b{display:block;height:100%;width:3%;background:var(--label);border-radius:2px;transition:width .2s}
 #toast{top:calc(var(--sat) + 14px);width:max-content;max-width:min(390px,calc(100% - 32px));padding:12px 20px;text-align:center}
-#side{position:fixed;right:12px;top:calc(var(--sat) + 14px);z-index:2;border-radius:24px;display:grid}#side button{width:48px;height:48px;display:grid;place-items:center;font-size:21px}#side button+button::before{content:"";position:absolute;width:26px;height:.5px;background:var(--sep);translate:0 -24px}#gps[aria-pressed=true]{color:var(--tint)}#gps[aria-pressed=true] svg{fill:currentColor}
+#side{position:fixed;right:14px;bottom:calc(var(--h,200px) + max(8px,var(--sabm) - 14px) + 12px);z-index:3;border-radius:28px;display:grid;transition:bottom .42s var(--spring),opacity .2s}#side button{width:56px;height:54px;display:grid;place-items:center;font-size:23px;position:relative}#side button+button::before{content:"";position:absolute;width:30px;height:.5px;background:var(--sep);top:0}#sheet.drag~#side{transition:opacity .2s}#sheet.full~#side{opacity:0;pointer-events:none}#gps[aria-pressed=true]{color:var(--tint)}#gps[aria-pressed=true] svg{fill:currentColor}
 /* Floating sheet: glass while the map leads, thicker material once the content leads */
 #sheet{position:fixed;z-index:4;left:8px;right:8px;bottom:max(8px,calc(var(--sabm) - 14px));height:var(--h,200px);border-radius:36px;display:flex;flex-direction:column;overflow:hidden;transition:height .42s var(--spring),left .3s var(--ease),right .3s var(--ease),bottom .3s var(--ease),border-radius .3s,background .3s}
 #sheet.drag{transition:background .3s}#sheet.mid,#sheet.full{background:var(--thick)}#sheet.full{left:0;right:0;bottom:0;border-radius:36px 36px 0 0}
@@ -69,13 +69,13 @@ table{width:100%;border-spacing:0;margin-top:8px;font-size:15px;line-height:20px
 .maplibregl-ctrl-attrib{font-size:12px!important}.maplibregl-ctrl-bottom-left{bottom:auto!important;top:calc(var(--sat) + 4px)!important}.maplibregl-ctrl-attrib.maplibregl-compact{background:var(--glass)!important;color:var(--label)!important}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(min-width:820px){#strip{display:none}#sheet{left:14px!important;right:auto!important;width:380px;top:14px;bottom:14px!important;height:auto!important;border-radius:30px!important;background:var(--thick)}#grab{padding-top:12px}#grab::before{display:none}#fl{align-items:center}#fl>div{border-radius:30px}}
+@media(min-width:820px){#side{bottom:112px;opacity:1!important;pointer-events:auto!important}#strip{display:none}#sheet{left:14px!important;right:auto!important;width:380px;top:14px;bottom:14px!important;height:auto!important;border-radius:30px!important;background:var(--thick)}#grab{padding-top:12px}#grab::before{display:none}#fl{align-items:center}#fl>div{border-radius:30px}}
 </style></head><body>
 <div id="map" aria-label="Street map"></div><div id="edge"></div>
 <div id="sab" style="position:fixed;height:env(safe-area-inset-bottom,0px);width:0;visibility:hidden"></div>
 <div id="toast" class="glass" role="status" hidden></div><div id="load" class="glass" role="status">Drawing the streets<i><b></b></i></div>
-<div id="side" class="glass"><button id="fit" aria-label="See the whole city"><svg class="i"><use href="#u-map"/></svg></button><button id="near" aria-label="Back to near me" hidden><svg class="i"><use href="#u-loc"/></svg></button><button id="gps" aria-label="Follow my location" aria-pressed="false" hidden><svg class="i"><use href="#u-nav"/></svg></button></div>
 <section id="sheet" class="glass" aria-label="Places"><div id="grab"><div id="sb"><div id="fld"><svg class="i"><use href="#u-search"/></svg><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Where are you?" aria-label="Set your location or find a place"><button id="qx" hidden aria-label="Clear search"><svg class="i"><use href="#u-x"/></svg></button></div><button class="cb" id="fb" aria-label="Filters"><svg class="i"><use href="#u-sliders"/></svg><em id="fn" hidden></em></button></div><div id="tabs"></div></div><div id="res" hidden></div><div id="body"></div></section>
+<div id="side" class="glass"><button id="fit" aria-label="See the whole city"><svg class="i"><use href="#u-map"/></svg></button><button id="gps" aria-label="Find me" aria-pressed="false" hidden><svg class="i"><use href="#u-nav"/></svg></button></div>
 <div id="fl" hidden role="dialog" aria-label="Filters"><div><div class="bar"><button id="cf">Reset</button><b>Filters</b><button id="ap">Done</button></div><div id="fs"><div class="grp" id="o-t"></div><h2>Show</h2><div class="grp" id="o-s"></div><h2>Open</h2><div id="o-d"></div><h2>Vibe</h2><div class="grp" id="o-v"></div><h2>Neighbourhood</h2><div class="grp" id="o-a"></div></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <script src="maplibre-gl.js"></script>
@@ -89,7 +89,7 @@ const pu=(h,w)=>{const n=h[0].split('/').pop();return`https://thumb.wikimedia.or
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),I=n=>`<svg class="i" aria-hidden="true"><use href="#u-${n}"/></svg>`;
 $('defs').innerHTML=Object.entries(IC).map(([k,v])=>`<symbol id="u-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
 const T={food:['Food','#ff6a13'],cafe:['Cafes','#a2734c'],clothes:['Clothes','#5e5ce6'],home:['Home','#00a3a8'],photo:['Books and photo','#af52de'],booth:['Photobooths','#ff2d55'],bar:['Bar booths','#636366']};
-const A=['Lower East Side and Chinatown','East Village and Union Square','SoHo and Nolita','West Village and Chelsea','Tribeca and Battery Park','Midtown and Flatiron','Greenpoint','Williamsburg','Bushwick and around','Dumbo and Fort Greene','Upper East and West Side'];
+const A=['Lower East Side and Chinatown','East Village and Union Square','SoHo and Nolita','West Village and Chelsea','Tribeca and Battery Park','Midtown and Flatiron','Greenpoint','Williamsburg','Bushwick and around','Dumbo and Fort Greene','Upper East and West Side','Harlem and Washington Heights'];
 const V={v:'Worn-in vintage',d:'Designer resale',m:'Quiet and minimal',o:'Old New York',c:'Cheap and quick',f:'Film and photo',b:'Good browsing',s:'Sit-down meal',n:'Night out',w:'Sweet stuff'};
 // name, types, area, lat, lon, address, vibes, line, hours, note, suggested. Hours: days:open-close (0=Sun, 24h, 26 = 2 AM), then | December dates that differ (x = closed)
 const D=[
@@ -261,7 +261,36 @@ const D=[
 ["Foto Care","photo",5,40.741899,-73.992247,"41 W 22nd St, New York, NY","f","Pro camera shop that keeps film in stock. Weekdays only.","12345:9-17","",1],
 ["Gelatin Labs","photo",1,40.7239,-73.9902,"37 E 1st St, New York, NY","f","Well-rated film lab for developing and scans.","234:11-18;15:12-19;6:14-17|26:x,31:x","",1],
 ["Luster Photo","photo",1,40.72649,-73.9834,"121 Avenue A, New York, NY","f","Neighbourhood lab for developing, next door to Ray's Candy Store.","12345:10-20;6:12-19","Closed Sundays",1],
-["Nice Film Club","photo",7,40.71955,-73.95421,"181 N 11th St, Brooklyn, NY","f","Film lab for developing and scans, near Tracksmith and Bandit.","1234:8.5-20;5:8.5-17.5;6:10-18.25;0:11-19","",1]];
+["Nice Film Club","photo",7,40.71955,-73.95421,"181 N 11th St, Brooklyn, NY","f","Film lab for developing and scans, near Tracksmith and Bandit.","1234:8.5-20;5:8.5-17.5;6:10-18.25;0:11-19","",1],
+["Barney Greengrass","food",10,40.787965,-73.974573,"541 Amsterdam Ave, New York, NY","os","Smoked fish, bagels and latkes in an old dining room. Order the sturgeon scramble.","2345:8.5-16;60:8.5-17|28:8.5-16","Cash only",1],
+["Mama's TOO","food",10,40.800832,-73.96759,"2750 Broadway, New York, NY","c","Thick, crisp square slices. The one with hot honey is the favourite.","*:12-23","",1],
+["Schaller & Weber","food",10,40.777559,-73.951771,"1654 2nd Ave, New York, NY","oc","German butcher and deli. Get a bratwurst or a sandwich to go.","*:10-20;0:11-18","",1],
+["Kitchen Arts & Letters","photo",10,40.78413,-73.951973,"1435 Lexington Ave, New York, NY","b","Small shop with only books on food and drink, including rare ones.","123456:10-18|26:x,31:10-16","",1],
+["Pro Image Photo","photo",10,40.793001,-73.972683,"2510 Broadway, New York, NY","f","Sells and develops film uptown, often the same day.","12345:10-19;60:11-18|31:10-17","Mixed reviews on service",1],
+["Westsider Records","photo",10,40.779337,-73.982729,"233 W 72nd St, New York, NY","ob","Packed used vinyl shop, strong on jazz, soul and soundtracks.","*:11-18.75;0:11-18|31:10-19","",1],
+["Housing Works, Yorkville","clothes,home",10,40.780238,-73.949746,"1730 2nd Ave, New York, NY","b","Charity thrift shop with clothes, furniture and dishes.","*:11-19;0:12-17|31:11-18","",1],
+["Hungarian Pastry Shop","cafe",11,40.803581,-73.963693,"1030 Amsterdam Ave, New York, NY","ow","Old cafe across from the cathedral. Strudel, refills of coffee and people reading.","*:7.5-20.5;60:8.5-20.5","",1],
+["Koronet Pizza","food",11,40.804403,-73.966107,"2848 Broadway, New York, NY","cn","The giant slice, bigger than the plate. Open late.","*:10-26;56:10-28","",1],
+["Tom's Restaurant","food",11,40.80546,-73.965381,"2880 Broadway, New York, NY","o","The diner whose sign is in Seinfeld. Booths, a counter and big breakfasts.","*:7-22.5","",1],
+["Book Culture","photo",11,40.80672,-73.965188,"2915 Broadway, New York, NY","b","Small neighbourhood bookshop with good cards and gifts.","*:10-21;0:10-20|26:11-19,27:11-19,28:11-19,29:11-19,30:11-19,31:11-19","",1],
+["Kuro Kuma","cafe",11,40.814061,-73.960026,"121 La Salle St, New York, NY","mc","Tiny espresso bar with a window seat facing the raised subway tracks.","*:7-18;60:8-18","",1],
+["Double Dutch Espresso","cafe",11,40.805856,-73.954049,"2194 Frederick Douglass Blvd, New York, NY","m","Rustic coffee shop with a back garden.","*:7-17;60:8-17","",1],
+["Lee Lee's Baked Goods","cafe",11,40.805695,-73.953976,"283 W 118th St, New York, NY","owc","Known for rugelach, in chocolate, apricot and raspberry.","*:11-19;0:12-17","",1],
+["Jacob Soul Food","food",11,40.810265,-73.944024,"373 Malcolm X Blvd, New York, NY","c","Soul food buffet sold by the pound, so you can try a bit of everything.","*:10-22","",1],
+["Sylvia's","food",11,40.808644,-73.944479,"328 Malcolm X Blvd, New York, NY","os","The famous Harlem soul food dining room.","*:11-22;120:11-20|31:11-20","Popular with visitors, so expect a wait",1],
+["Charles Pan-Fried Chicken","food",11,40.823506,-73.944122,"340 W 145th St, New York, NY","oc","Fried chicken cooked in skillets, with mac and cheese and greens. Mostly takeout.","*:11-22;56:11-23","",1],
+["Common Good","cafe",11,40.82543,-73.940454,"2801 Frederick Douglass Blvd, New York, NY","m","Calm neighbourhood coffee shop, good for sitting a while.","12345:7.5-18;6:8.5-18;0:9-16","",1],
+["Harlem Haberdashery","clothes",11,40.806184,-73.947062,"245 Malcolm X Blvd, New York, NY","b","Family-run Harlem clothing label in a brownstone.","123456:12-19","",1],
+["Trintage","clothes",11,40.803968,-73.947829,"182 Malcolm X Blvd, New York, NY","v","Curated vintage, with Polaroids of customers on the walls.","134:12-19;56:12-20;0:11-18","",1],
+["Urban Relovers","clothes",11,40.817849,-73.953364,"1480 Amsterdam Ave, New York, NY","vc","Small, cheap thrift shop. Reviewers mention retro shirts.","*:12-19;0:12-17","",1],
+["Criteria Vintage","clothes",11,40.834808,-73.94493,"604 W 158th St, New York, NY","v","Well-edited vintage at fair prices, far uptown.","124560:12-19|31:12-24","",1],
+["Blue Sky Deli (Hajji's)","food",11,40.792191,-73.938549,"2135 1st Ave, New York, NY","ocn","The deli credited with inventing the chopped cheese. Open all night.","*:0-24","",1],
+["El Tepeyac Taqueria","food",11,40.78668,-73.950198,"1505 Lexington Ave, New York, NY","c","Small, friendly taqueria. Birria tacos and breakfast burritos.","*:8-23.5","",1],
+["Patsy's Pizzeria, East Harlem","food",11,40.797153,-73.934881,"2287 1st Ave, New York, NY","oc","Old East Harlem pizzeria with a thin crust and a proper dining room.","*:11-22;45:11-23;0:12-22","",1],
+["Word Up Books","photo",11,40.837733,-73.938269,"2113 Amsterdam Ave, New York, NY","b","Volunteer-run community bookshop with new and used books, many in Spanish.","23:12-20;456:12-18|26:x,31:x","",1],
+["Elsa La Reina","food",11,40.843852,-73.937952,"1249 St Nicholas Ave, New York, NY","c","Crisp chicharron by the pound or on a plate with yuca and tostones.","*:10-21","",1],
+["Malecon","food",11,40.846401,-73.93862,"4141 Broadway, New York, NY","cs","Dominican rotisserie chicken in big portions.","*:9-23;56:9-24","",1],
+["Buunni Coffee","cafe",11,40.868165,-73.920528,"4961 Broadway, New York, NY","m","Bright, roomy coffee shop near the top of the island.","*:7.5-16.5;60:8-16.5","",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
@@ -292,7 +321,7 @@ function snapE(x,y){x*=1e5;y*=1e5;let b=1e9,r=null;N.ed.forEach((e,i)=>{const X0
 function walk(o){const d=new Float64Array(N.n).fill(1e9),pv=new Int32Array(N.n).fill(-1),h=[],push=(k,v)=>{let i=h.length;h.push([k,v]);while(i){const q=(i-1)>>1;if(h[q][0]<=h[i][0])break;[h[q],h[i]]=[h[i],h[q]];i=q}},pop=()=>{const r=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[i][0]<=h[c][0])break;[h[i],h[c]]=[h[c],h[i]];i=c}}return r};
  const e=N.ed[o.e];d[e[0]]=o.f*e[2]+o.off;d[e[1]]=(1-o.f)*e[2]+o.off;push(d[e[0]],e[0]);push(d[e[1]],e[1]);while(h.length){const[k,v]=pop();if(k>d[v])continue;for(const i of N.adj[v]){const g=N.ed[i],u=g[0]===v?g[1]:g[0],w=k+g[2];if(w<d[u]){d[u]=w;pv[u]=i;push(w,u)}}}return{d,pv}}
 const SP=78; // metres a minute, about 4.7 km/h
-function away(p){const a=p.at,o=ME.at,e=N.ed[a.e];if(a.e===o.e)return Math.abs(a.f-o.f)*e[2]+a.off;return Math.min(ME.d[e[0]]+a.f*e[2],ME.d[e[1]]+(1-a.f)*e[2])+a.off}
+function away(p){if(!p.at)return 1e6;const a=p.at,o=ME.at,e=N.ed[a.e];if(a.e===o.e)return Math.abs(a.f-o.f)*e[2]+a.off;return Math.min(ME.d[e[0]]+a.f*e[2],ME.d[e[1]]+(1-a.f)*e[2])+a.off}
 function route(p){const a=p.at,o=ME.at,e=N.ed[a.e],A=pl(e);if(a.e===o.e){const m=o.f<=a.f?A.slice(o.k,a.k):A.slice(a.k,o.k).reverse();return[[ME.x*1e5,ME.y*1e5],o.q,...m,a.q,[p.x*1e5,p.y*1e5]]}
  const s=ME.d[e[0]]+a.f*e[2]<=ME.d[e[1]]+(1-a.f)*e[2];let v=s?e[0]:e[1];const out=[[p.x*1e5,p.y*1e5],a.q,...(s?A.slice(0,a.k).reverse():A.slice(a.k))];while(ME.pv[v]>=0){const g=N.ed[ME.pv[v]],q=pl(g);if(g[1]===v)q.reverse();out.push(...q);v=g[0]===v?g[1]:g[0]}
  const O=N.ed[o.e],B=pl(O);out.push(...(v===O[0]?B.slice(0,o.k):B.slice(o.k).reverse()),o.q,[ME.x*1e5,ME.y*1e5]);return out.reverse()}
@@ -313,20 +342,22 @@ function hits(q){const g=/(-?\d{2}\.\d+)[^\d.-]+(-?\d{2}\.\d+)/.exec(q);if(g){co
  const more=pn.length+out.length+st.length+hd.length?[]:P.filter(p=>q.split(/\s+/).every(w=>hay[p.i].includes(w))).sort((a,b)=>(a.mn??0)-(b.mn??0)).slice(0,6).map(p=>({p}));
  const kw=!cr&&!ad&&pn.length<3&&!more.length?P.filter(p=>!pn.some(z=>z.p===p)&&q.length>3&&hay[p.i].includes(q)).sort((a,b)=>(a.mn??0)-(b.mn??0)).slice(0,3).map(p=>({p})):[];
  return[...out,...pn,...hd,...st,...kw,...more].slice(0,9)}
-const inside=(x,y)=>x>-74.03&&x<-73.896&&y>40.677&&y<40.786;
+// all of Manhattan, and Brooklyn and Queens up to about 86th St; farther north the spot must be near a Manhattan street
+const inside=(x,y)=>x>-74.03&&x<-73.896&&y>40.677&&(y<40.786||y<40.885&&!!N&&(snapE(x,y)?.off??1e9)<220);
+const back=()=>{if(!ME)return;city=false;sel=null;list();if(!wide())snapTo(2);paint();frame()};
 // live location: browsers allow this only when the map is opened at its own https address, not inside another page
 let wid=null,tt=0;const say=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)};
-function gps(on){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null}S.live=on?1:0;keep();$('gps').setAttribute('aria-pressed',!!on);if(!on)return;let first=true;
- wid=navigator.geolocation.watchPosition(g=>{const x=g.coords.longitude,y=g.coords.latitude;if(!inside(x,y)){gps(false);say('You are outside the area this map covers, which is Manhattan below 86th St and north Brooklyn.');return}
-  if(first){first=false;setMe(x,y,'your location')}else if(!ME||m(ME,{x,y})>20){ME={x,y,l:'your location'};compute();S.me={x,y,l:ME.l,t:Date.now()};keep();chips();if(sel===null){const t=$('body').scrollTop;list();$('body').scrollTop=t}paint()}},
+function gps(on){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null}S.live=on?1:0;keep();$('gps').setAttribute('aria-pressed',!!on);if(!on)return;let first=true;say('Finding you…');
+ wid=navigator.geolocation.watchPosition(g=>{const x=g.coords.longitude,y=g.coords.latitude;if(!inside(x,y)){gps(false);say('You are outside the area this map covers, which is Manhattan and north Brooklyn.');back();return}
+  if(first){first=false;$('toast').hidden=true;setMe(x,y,'your location')}else if(!ME||m(ME,{x,y})>20){ME={x,y,l:'your location'};compute();S.me={x,y,l:ME.l,t:Date.now()};keep();chips();if(sel===null){const t=$('body').scrollTop;list();$('body').scrollTop=t}paint()}},
  e=>{if(!first&&e.code!==1)return;gps(false);say(e.code===1?'Location is turned off for this site. Allow it in your browser settings, then try again.':'Could not find your location. Try again, or tap your spot on the map.')},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
 const canGps=window.top===window&&isSecureContext&&'geolocation'in navigator;
 let HR=[];const res=()=>{const q=$('q').value.trim().toLowerCase();$('qx').hidden=!q;$('res').hidden=!q;$('sheet').classList.toggle('srch',!!q);if(!q)return;if(snap)snapTo(0);HR=hits(q);$('res').innerHTML=HR.length?`<div class="grp">${HR.map((h,i)=>h.p?`<button class="near" data-h="${i}" style="--c:${C(h.p)}">${thumb(h.p)}<span><b>${E(h.p.n)}</b><span class="mu">${E(street(h.p))}</span></span><span class="mu">${mins(h.p)!==null?h.p.mn+' min':''}</span></button>`:`<button class="near" data-h="${i}"><span class="th me">${I('loc')}</span><span><b>${E(h.l)}</b><span class="mu">${E(h.s)}</span></span><span class="go">I’m here</span></button>`).join('')}</div>`:`<p>${N?'No results. Try a corner like “Orchard and Grand”, an address, or a subway stop.':'Still loading the streets…'}</p>`};
 const hush=()=>{$('q').value='';res();$('q').blur();if(!snap)snapTo(2)};
 function compute(){if(!ME||!N)return;ME.at=snapE(ME.x,ME.y);if(!ME.at){ME=null;return}Object.assign(ME,walk(ME.at));P.forEach(p=>p.mn=Math.max(1,Math.round(away(p)/SP)))}
 function setMe(x,y,l,quiet){ME={x,y,l:l||(N?corner(x,y):'Your spot')};compute();if(!ME)return;S.me={x,y,l:ME.l,t:Date.now()};keep();sel=null;city=false;chips();list();if(!quiet)snapTo(2);paint();frame()}
-const frame=()=>{if(!ready)return;if(!ME||city)return fit(show());const r=S.min*SP*.72/111320,b=new maplibregl.LngLatBounds([ME.x-r/.7578,ME.y-r],[ME.x+r/.7578,ME.y+r]);map.fitBounds(b,{padding:{...pad(),top:84},maxZoom:17,duration:650})};
-function chips(){const n=F.t.size+F.a.size+F.v.size+(F.d||F.now?1:0)+(F.tab==='all'?0:1);$('fn').hidden=!n;$('fn').textContent=n;const c=ME?show().filter(isN).length:0;$('near').hidden=!ME;$('q').placeholder=ME?'Search or change location':'Where are you?';
+const frame=()=>{if(!ready)return;if(!ME||city)return fit(show());const r=S.min*SP*.72/111320,b=new maplibregl.LngLatBounds([ME.x-r/.7578,ME.y-r],[ME.x+r/.7578,ME.y+r]);map.fitBounds(b,{padding:{...pad(),top:$('edge').offsetHeight+34},maxZoom:17,duration:650})};
+function chips(){const n=F.t.size+F.a.size+F.v.size+(F.d||F.now?1:0)+(F.tab==='all'?0:1);$('fn').hidden=!n;$('fn').textContent=n;const c=ME?show().filter(isN).length:0;$('gps').hidden=!canGps&&!ME;$('q').placeholder=ME?'Search or change location':'Where are you?';
  const sl=$('strip')?.scrollLeft||0;$('tabs').innerHTML=ME?`<b>${c} ${c===1?'Place':'Places'} Nearby</b><span>Walking from ${E(ME.l)}</span><div id="strip">${next().map(p=>`<button data-p="${p.i}" style="--c:${C(p)}">${thumb(p)}<span><b>${E(p.n)}</b><span>${p.mn} min · ${isOpen(p)?'Open':stat(p)[0]===null?'Check hours':'Closed'}</span></span></button>`).join('')}</div><div class="seg" role="group" aria-label="Walking time">${[5,10,15,20,30].map(k=>`<button data-min="${k}" aria-pressed="${S.min===k}">${k} min</button>`).join('')}</div>`:`<b>What’s Nearby</b><span style="white-space:normal">Tap where you are on the map, or search a corner, address or subway stop.</span>`;if(sl&&$('strip'))$('strip').scrollLeft=sl}
 // closest places, open ones first
 const isOpen=p=>!!stat(p)[0],next=()=>N?show().filter(isN).sort((a,b)=>isOpen(b)-isOpen(a)||a.mn-b.mn).slice(0,8):[]
@@ -365,11 +396,11 @@ function detail(){$('sheet').classList.add('det');const p=P[sel],n=ny(),b=S.been
  <h2>Close By</h2><div class="grp">${near.map(([o,d])=>`<button class="near" data-p="${o.i}" style="--c:${C(o)}">${thumb(o)}<span><b>${E(o.n)}</b><span class="mu">About ${wm(d)} min walk</span></span><svg class="i" style="color:var(--label3);font-size:15px"><use href="#u-chev"/></svg></button>`).join('')}</div></div>`;$('body').scrollTop=0}
 // sheet
 const PK=()=>ME?201:148,MID=()=>Math.round(innerHeight*.5),FULL=()=>innerHeight-Math.max(54,($('edge').offsetHeight-26)+12);let hs=[0,0,0];
-function snapTo(k){snap=k;hs=[FULL(),MID(),PK()];const s=$('sheet');s.style.setProperty('--h',hs[k]+'px');s.classList.toggle('full',k===0);s.classList.toggle('mid',k===1)}
+function snapTo(k){snap=k;hs=[FULL(),MID(),PK()];const s=$('sheet');document.body.style.setProperty('--h',hs[k]+'px');s.classList.toggle('full',k===0);s.classList.toggle('mid',k===1)}
 const gap=()=>8+Math.max(0,$('sab').offsetHeight-22);
-const pad=()=>wide()?{top:50,bottom:50,left:430,right:90}:{top:$('edge').offsetHeight+72,bottom:(snap===2?PK():MID())+gap()+20,left:40,right:60};
+const pad=()=>wide()?{top:50,bottom:50,left:430,right:90}:{top:$('edge').offsetHeight+30,bottom:(snap===2?PK():MID())+gap()+20,left:40,right:78};
 {const g=$('grab');let y0=null,b=0,h=0,t0=0,on=false;g.addEventListener('pointerdown',e=>{if(wide())return;y0=e.clientY;b=h=hs[snap];t0=Date.now();on=false});
- addEventListener('pointermove',e=>{if(y0===null)return;const d=y0-e.clientY;if(Math.abs(d)>5&&!on){on=true;$('sheet').classList.add('drag');if(document.activeElement===$('q'))$('q').blur()}if(on){h=b+d;const lo=hs[2],hi=hs[0];h=h<lo?lo-(lo-h)*.3:h>hi?hi+(h-hi)*.1:h;$('sheet').style.setProperty('--h',h+'px')}});
+ addEventListener('pointermove',e=>{if(y0===null)return;const d=y0-e.clientY;if(Math.abs(d)>5&&!on){on=true;$('sheet').classList.add('drag');if(document.activeElement===$('q'))$('q').blur()}if(on){h=b+d;const lo=hs[2],hi=hs[0];h=h<lo?lo-(lo-h)*.3:h>hi?hi+(h-hi)*.1:h;document.body.style.setProperty('--h',h+'px')}});
  const up=()=>{if(y0===null)return;y0=null;$('sheet').classList.remove('drag');if(!on)return;const mv=h-b,fast=Math.abs(mv)/(Date.now()-t0+1)>.45;let k=hs.reduce((a,v,i)=>Math.abs(v-h)<Math.abs(hs[a]-h)?i:a,0);if(fast&&k===snap)k=Math.max(0,Math.min(2,snap-Math.sign(mv)));snapTo(k)};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 // map
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
@@ -418,20 +449,20 @@ const paint=()=>{if(!ready)return;map.getSource('p').setData(near0());map.getSou
 function pick(i){sel=i;const p=P[i];if(!show().includes(p)){clear();chips()}detail();if(snap!==1)snapTo(1);paint();if(!ready)return;if(ME){const b=bounds([p]);b.extend([ME.x,ME.y]);if(p.mn<=45)route(p).forEach(q=>b.extend([q[0]/1e5,q[1]/1e5]));map.fitBounds(b,{padding:pad(),maxZoom:17,duration:650})}else map.fitBounds([[p.x,p.y],[p.x,p.y]],{padding:pad(),maxZoom:Math.max(map.getZoom(),16.3),duration:650})}
 function close(){sel=null;list();if(ME)snapTo(2);paint();frame()}
 const upd=()=>{chips();sel=null;list();paint();frame()};
-let SZ=3924564,got=0;
+let SZ=5362234,got=0;
 async function load(f){const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);if(!r.body)return r.json();const rd=r.body.getReader(),out=[];for(;;){const{done,value}=await rd.read();if(done)break;out.push(value);got+=value.length;$('load').querySelector('b').style.width=Math.min(97,got/SZ*100)+'%'}return JSON.parse(await new Blob(out).text())}
 async function boot(){try{
- const[s,a,n,g,w]=await Promise.all(['streets.json','areas.json','numbers.json','glyphs.json','walk.json'].map(load)),fc=f=>({type:'geojson',data:{type:'FeatureCollection',features:f},maxzoom:15,tolerance:.2});
+ const[s,a,n,g,w]=await Promise.all(['streets-2.json','areas-2.json','numbers-2.json','glyphs.json','walk-2.json'].map(load)),fc=f=>({type:'geojson',data:{type:'FeatureCollection',features:f},maxzoom:15,tolerance:.2});
  ST=a.filter(f=>f.properties.k==='st').map(f=>({n:f.properties.n,r:f.properties.r,x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));HP=a.filter(f=>f.properties.k==='hp').map(f=>({n:f.properties.n,r:f.geometry.coordinates}));HD=a.filter(f=>f.properties.k==='hood').map(f=>({n:f.properties.n,x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));graph(w);if(S.me&&Date.now()-S.me.t<432e5&&!ME)ME={x:S.me.x,y:S.me.y,l:S.me.l};if(ME)compute();chips();if(sel===null){list();snapTo(snap)}else detail();
  const gl=Object.fromEntries(g.map(z=>[z.font,z.data]));
  maplibregl.addProtocol('gl',async q=>{const[,f,r]=/gl:\/\/(.+?)\/(.+)/.exec(q.url);const b=r==='0-255'?gl[decodeURIComponent(f)]:'';return{data:Uint8Array.from(atob(b||''),c=>c.charCodeAt(0)).buffer}});
- G={s:fc(s),a:fc(a),n:fc(n),p:{type:'geojson',data:near0(),cluster:true,clusterRadius:36,clusterMinPoints:3,clusterMaxZoom:16,clusterProperties:{mn:['min',['get','mn']],...Object.fromEntries(Object.keys(T).map(t=>[t,['+',['case',['==',['get','t'],t],1,0]]]))}},f:{type:'geojson',data:fc0(pts())},g:{type:'geojson',data:geo()},wl:{type:'geojson',data:{type:'FeatureCollection',features:[['Hudson River',-74.0165,40.745,-72],['East River',-73.9705,40.7285,-80],['East River',-73.979,40.7075,-15]].map(([n,x,y,a])=>({type:'Feature',properties:{n,a},geometry:{type:'Point',coordinates:[x,y]}}))}}};
- map=new maplibregl.Map({container:'map',style:style(),bounds:bounds(P.filter(p=>p.y<40.7365&&p.x<-73.935)),fitBoundsOptions:{padding:pad()},maxBounds:[[-74.12,40.61],[-73.82,40.84]],minZoom:10.5,maxZoom:19.5,dragRotate:false,pitchWithRotate:false,attributionControl:false});
+ G={s:fc(s),a:fc(a),n:fc(n),p:{type:'geojson',data:near0(),cluster:true,clusterRadius:36,clusterMinPoints:3,clusterMaxZoom:16,clusterProperties:{mn:['min',['get','mn']],...Object.fromEntries(Object.keys(T).map(t=>[t,['+',['case',['==',['get','t'],t],1,0]]]))}},f:{type:'geojson',data:fc0(pts())},g:{type:'geojson',data:geo()},wl:{type:'geojson',data:{type:'FeatureCollection',features:[['Hudson River',-74.0165,40.745,-72],['East River',-73.9705,40.7285,-80],['East River',-73.979,40.7075,-15],['Hudson River',-73.981,40.793,-60],['Hudson River',-73.957,40.836,-65],['Harlem River',-73.9325,40.8215,-80]].map(([n,x,y,a])=>({type:'Feature',properties:{n,a},geometry:{type:'Point',coordinates:[x,y]}}))}}};
+ map=new maplibregl.Map({container:'map',style:style(),bounds:bounds(P.filter(p=>p.a<6||p.a===10||p.y<40.812&&p.a===11)),fitBoundsOptions:{padding:pad()},maxBounds:[[-74.14,40.61],[-73.8,40.93]],minZoom:10.5,maxZoom:19.5,dragRotate:false,pitchWithRotate:false,attributionControl:false});
  map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Streets and parks: NYC Open Data. Subway: MTA'}),'bottom-left');if(wide())map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
  const want=new Set();map.on('styleimagemissing',async e=>{if(want.has(e.id))return;want.add(e.id);const d=await img(e.id);if(d&&!map.hasImage(e.id))map.addImage(e.id,d,{pixelRatio:2});want.delete(e.id)});
  for(const id of[...Object.keys(T).flatMap(t=>[t,t+'-f',t+'-on']),'metro','arw','arw-d']){const d=await img(id);if(d&&!map.hasImage(id))map.addImage(id,d,{pixelRatio:2})}
- const go=()=>{if(ready)return;ready=true;$('load').remove();document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');paint();if(sel!==null)pick(sel);else if(ME)frame();if(canGps){$('gps').hidden=false;if(S.live)gps(true)}};map.loaded()?go():map.once('load',go);
- map.on('click',e=>{const r=16,b=[[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]];const h=map.queryRenderedFeatures(b,{layers:['on','pin','grp','far','lab']});if(!$('res').hidden)return hush();if(!h.length){if(sel!==null)return close();if(e.lngLat.lng<-74.03||e.lngLat.lng>-73.896||e.lngLat.lat<40.677||e.lngLat.lat>40.786)return;if(wid!==null)gps(false);setMe(e.lngLat.lng,e.lngLat.lat);return}
+ const go=()=>{if(ready)return;ready=true;$('load').remove();document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');paint();if(sel!==null)pick(sel);else if(ME)frame();if(canGps&&S.live)gps(true)};map.loaded()?go():map.once('load',go);
+ map.on('click',e=>{const r=16,b=[[e.point.x-r,e.point.y-r],[e.point.x+r,e.point.y+r]];const h=map.queryRenderedFeatures(b,{layers:['on','pin','grp','far','lab']});if(!$('res').hidden)return hush();if(!h.length){if(sel!==null)return close();if(!inside(e.lngLat.lng,e.lngLat.lat))return;if(wid!==null)gps(false);setMe(e.lngLat.lng,e.lngLat.lat);return}
   const best=h.map(f=>{const q=map.project(f.geometry.coordinates),y=f.layer.id==='on'?24:0,far=f.layer.id;return[f,Math.hypot(q.x-e.point.x,q.y-y-e.point.y)+(far==='far'?14:far==='lab'?20:0)]}).sort((a,b)=>a[1]-b[1])[0][0];
   if(best.layer.id==='grp')return map.getSource('p').getClusterLeaves(best.properties.cluster_id,100,0).then(l=>map.fitBounds(bounds(l.map(f=>P[f.properties.i])),{padding:pad(),maxZoom:17.2,duration:600}));pick(best.properties.i)});
  map.on('dragstart',()=>{$('q').blur();if(!wide()&&snap<2&&sel===null&&$('res').hidden)snapTo(2)});
@@ -450,7 +481,7 @@ document.addEventListener('click',e=>{if(e.target===$('fl')){$('fl').hidden=true
  else if('rate'in d){S.been[P[sel].n]=d.rate;keep();detail()}
  else if('h'in d){const h=HR[d.h];hush();h.p?pick(h.p.i):(wid!==null&&gps(false),setMe(h.x,h.y,h.l))}
  else if('rm'in d){const n=P[sel].n,id=+d.rm;if(b.dataset.sure){tx('readwrite',s=>s.delete(id)).then(()=>{MINE[n]=MINE[n].filter(o=>o.id!==id);redraw()})}else{b.dataset.sure=1;b.style.cssText='width:auto;padding:0 14px;border-radius:17px;background:#ff3b30;font-size:15px;font-weight:600';b.textContent='Delete'}}
- else if(b.id==='gps')gps(wid===null);
+ else if(b.id==='gps'){if(wid===null&&canGps)gps(true);else back()}
  else if('here'in d){const p=P[d.here];if(wid!==null)gps(false);setMe(p.x,p.y,p.n)}
  else if('min'in d){S.min=+d.min;keep();chips();list();paint();frame()}
  else if('t'in d){tog(F.t,d.t);opts()}else if('now'in d){F.now=!F.now;F.d='';opts()}else if('tab'in d){F.tab=d.tab;opts()}
@@ -458,7 +489,7 @@ document.addEventListener('click',e=>{if(e.target===$('fl')){$('fl').hidden=true
  else if('close'in d)close();else if('clear'in d){clear();upd()}
  else if('fd'in d){F.d=F.d===d.fd?'':d.fd;F.now=false;opts()}else if('fa'in d){tog(F.a,+d.fa);opts()}else if('fv'in d){tog(F.v,d.fv);opts()}
  else if(b.id==='fb'){opts();$('fl').hidden=false}else if(b.id==='ap'){$('fl').hidden=true;upd()}else if(b.id==='cf'){clear();opts()}
- else if(b.id==='fit'){city=true;sel=null;list();if(!wide())snapTo(2);paint();fit(show())}else if(b.id==='near'){city=false;sel=null;list();if(!wide())snapTo(2);paint();frame()}else if(b.id==='qx')hush();
+ else if(b.id==='fit'){city=true;sel=null;list();if(!wide())snapTo(2);paint();fit(show())}else if(b.id==='qx')hush();
  else{const r=b.closest('[data-p]');if(r)pick(+r.dataset.p)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('fl').hidden)$('fl').hidden=true;else if($('q').value)hush();else if(sel!==null)close()}if(e.key==='Enter'&&e.target===$('q'))$('res').querySelector('button')?.click()});
 $('q').oninput=res;$('q').onfocus=()=>{if(sel===null&&!wide())snapTo(0)};

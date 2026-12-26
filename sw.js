@@ -1,6 +1,6 @@
 // Keeps a full copy of the map on the phone so it opens without a connection.
 const CACHE = 'nyc-trip-map';
-const FILES = ['./', 'index.html', 'streets.json', 'areas.json', 'numbers.json', 'glyphs.json', 'walk.json', 'maplibre-gl.js', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'streets-2.json', 'areas-2.json', 'numbers-2.json', 'glyphs.json', 'walk-2.json', 'maplibre-gl.js', 'maplibre-gl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 // Photos live on Wikimedia Commons; keep copies so they show offline too.
 const PICS = [
  "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Katz%E2%80%99s_Delicatessen_%282024%29-L1005652.jpg/330px-Katz%E2%80%99s_Delicatessen_%282024%29-L1005652.jpg",
@@ -47,7 +47,7 @@ const fresh = async key => {
   return res;
 };
 self.addEventListener('install', e => e.waitUntil(Promise.all(FILES.map(f => fresh(url(f)).then(r => { if (!r.ok) throw Error(f); }))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim().then(() => { PICS.reduce((p, u) => p.then(() => pic(u)).catch(() => {}), Promise.resolve()); })));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim().then(async () => { const c = await caches.open(CACHE), keep = FILES.map(url); for (const r of await c.keys()) if (!keep.includes(r.url)) await c.delete(r); PICS.reduce((p, u) => p.then(() => pic(u)).catch(() => {}), Promise.resolve()); })));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.hostname === 'thumb.wikimedia.org') { e.respondWith(pic(u.href)); return; }
