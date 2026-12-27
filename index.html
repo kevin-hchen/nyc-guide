@@ -321,7 +321,8 @@ const D=[
 ["Japan Society","quiet,photo",5,40.75251,-73.968287,"333 E 47th St, New York, NY","m","Calm gallery building away from the tourist streets.","2345:11-17;60:12-18","Check what is on; the gallery is small",1],
 ["Jefferson Market Library","quiet,photo",3,40.734591,-73.999217,"425 6th Ave, New York, NY","o","Free, castle-like public library. A good place to sit and read.","*:10-20;56:10-17;0:13-17|31:10-13","",1],
 ["SNFL Library","quiet,photo",5,40.751897,-73.981837,"455 5th Ave, New York, NY","m","Free and modern. The 6th floor is quiet, and the 7th has a terrace with a view.","1234:8-21;5:8-20;60:10-18|31:8-13","",1],
-["Ford Foundation Garden","quiet,photo",5,40.750052,-73.970866,"320 E 43rd St, New York, NY","m","Free indoor garden inside an office building, warm and green in winter.","12345:11-18;6:10-16","Bags are checked at the door",1]];
+["Ford Foundation Garden","quiet,photo",5,40.750052,-73.970866,"320 E 43rd St, New York, NY","m","Free indoor garden inside an office building, warm and green in winter.","12345:11-18;6:10-16","Bags are checked at the door",1],
+["Eliz Digital","photo",0,40.717934,-73.996312,"77 Elizabeth St, New York, NY","fc","Chinatown photo lab for film developing and scans, plus well-loved passport photos.","*:10-19;60:11-19|31:10-17","Turnaround varies, so ask when you drop off"]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
