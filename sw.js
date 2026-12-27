@@ -52,6 +52,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.hostname === 'thumb.wikimedia.org') { e.respondWith(pic(u.href)); return; }
   if (e.request.method !== 'GET' || !u.href.startsWith(self.registration.scope)) return;
+  if (u.href.startsWith(url('philly/'))) return; // the Philly map looks after itself
   const key = u.origin + u.pathname;
   const page = e.request.mode === 'navigate';
   e.respondWith((async () => {
