@@ -175,7 +175,7 @@ const D=[
 ["Old Stanley's Bar","bar",8,40.7010028,-73.9140111,"226 Wyckoff Ave, Brooklyn, NY","fno","Old wood bar with a big yard.","*:14-28;60:12-28","Check under-21 entry",0],
 ["TV Eye","bar",8,40.6978544,-73.9052185,"1647 Weirfield St, Ridgewood, NY","fn","Punk-leaning music venue in Queens.","120:17-26;3456:17-28","Check under-21 entry",0],
 ["SEY Coffee","cafe",8,40.7053167,-73.9324176,"18 Grattan St, Brooklyn, NY","m","Very light roasts in a bare, skylit warehouse. For La Cabra fans.","*:7-17;60:8-17|26:9-17","",1],
-["Crowley Vintage","clothes",9,40.7024356,-73.981423,"80 Hudson Ave, Brooklyn, NY","v","Classic British and Ivy tailoring from another era.","","Message before you go",0],
+["Crowley Vintage","clothes",9,40.7024356,-73.981423,"80 Hudson Ave, Brooklyn, NY","v","Old Ralph Lauren, tweed and Ivy pieces, from an ex-Ralph Lauren designer.","","Usually Saturdays only. Message on Instagram first",0],
 ["Yu Interiors","home",9,40.6860284,-73.9727325,"15 Greene Ave, Brooklyn, NY","b","Furniture, lamps and candles in Fort Greene.","*:12-19;1:9-19","",0],
 ["Front General Store","clothes",9,40.7025494,-73.9872752,"143 Front St, Brooklyn, NY","vb","Vintage knits, workwear and silver. Pair it with Crowley, a short walk away.","*:11.5-19.5;0:10.5-18.5|30:11.5-17.5,31:x","",1],
 ["S Wan Cafe","food,cafe",0,40.717317,-73.992644,"85 Eldridge St, New York, NY","co","Old-school Hong Kong cafe. Milk tea, chow fun and a full breakfast for about $10.","123456:7-17","",1],
@@ -326,7 +326,8 @@ const D=[
 ["Raoul's","dinner,food",2,40.726182,-74.002131,"180 Prince St, New York, NY","so","Old-school SoHo bistro, open since 1975. Known for steak au poivre.","*:17-23;5:17-24;6:11-15,17-24;0:11-15,17-23","Expensive and busy; book ahead",1],
 ["Buvette","dinner,food",3,40.732626,-74.004328,"42 Grove St, New York, NY","sw","Tiny French spot with small plates, croques and chocolate mousse.","*:8-24","Expect a line",1],
 ["Le Gigot","dinner,food",3,40.731334,-74.001914,"18 Cornelia St, New York, NY","s","Small, quiet French bistro known for its lamb.","34:17-22;5:17-22.5;6:12-15,17-22;0:12-15,17-20.5","Expensive; book ahead",1],
-["La Sirène SoHo","dinner,food",2,40.724463,-74.005669,"558 Broome St, New York, NY","s","Cozy rooms and classic French cooking.","*:16-22;56:16-23","",1]];
+["La Sirène SoHo","dinner,food",2,40.724463,-74.005669,"558 Broome St, New York, NY","s","Cozy rooms and classic French cooking.","*:16-22;56:16-23","",1],
+["Metropolis Vintage","clothes",1,40.732713,-73.991392,"803 Broadway, New York, NY","vb","Big vintage shop with racks of old Polo Ralph Lauren.","*:12-19","Mixed reviews on price",1]];
 const P=D.map((d,i)=>{const[wk,sp]=d[8].split('|'),w=Array(7).fill(null);if(d[8])for(const r of wk.split(';')){const[a,b]=r.split(':');for(const c of a==='*'?'0123456':a)w[c]=b.split(',').map(z=>z.split('-').map(Number))}const s={};if(sp)for(const r of sp.split(',')){const[a,b]=r.split(':');s['2026-12-'+a]=b==='x'?null:[b.split('-').map(Number)]}
  return{i,n:d[0],t:d[1].split(','),a:d[2],y:d[3],x:d[4],ad:d[5],v:d[6],l:d[7],w,s,hk:!!d[8],note:d[9],pick:d[10]}});
 // time in New York
@@ -342,6 +343,8 @@ function stat(p){if(!p.hk)return[null,'Hours not listed'];const n=ny();const y=h
 const sth=p=>{const s=stat(p);return s[0]===null?E(s[1]):`<span class="${s[0]?'ok':'no'}">${s[1]}</span>${s[2]?' · '+s[2]:''}`};
 let S={};try{S=JSON.parse(localStorage.getItem('nyc-map')||'{}')||{}}catch(e){}S.star=S.star||{};S.been=S.been||{};
 const keep=()=>{try{localStorage.setItem('nyc-map',JSON.stringify(S))}catch(e){}};
+// saved once by default; removing it later sticks
+if(!S.c1&&D.some(d=>d[0]==='Crowley Vintage')){S.star['Crowley Vintage']=1;S.c1=1;keep()}
 const F={tab:'all',t:new Set(),a:new Set(),v:new Set(),d:'',now:false,q:''};let sel=null,map=null,ready=false,ST=[],snap=2,N=null,ME=null,city=false,H=0,ys=[0,0,0];
 const wide=()=>innerWidth>=820;
 const tabok=p=>F.tab==='all'||(F.tab==='star'?S.star[p.n]:F.tab==='been'?S.been[p.n]:F.tab==='mine'?!p.pick:p.pick);

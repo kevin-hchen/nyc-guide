@@ -194,6 +194,8 @@ function stat(p){if(!p.hk)return[null,'Hours not listed'];const n=ny();const y=h
 const sth=p=>{const s=stat(p);return s[0]===null?E(s[1]):`<span class="${s[0]?'ok':'no'}">${s[1]}</span>${s[2]?' · '+s[2]:''}`};
 let S={};try{S=JSON.parse(localStorage.getItem('philly-map')||'{}')||{}}catch(e){}S.star=S.star||{};S.been=S.been||{};
 const keep=()=>{try{localStorage.setItem('philly-map',JSON.stringify(S))}catch(e){}};
+// saved once by default; removing it later sticks
+if(!S.c1&&D.some(d=>d[0]==='Crowley Vintage')){S.star['Crowley Vintage']=1;S.c1=1;keep()}
 const F={tab:'all',t:new Set(),a:new Set(),v:new Set(),d:'',now:false,q:''};let sel=null,map=null,ready=false,ST=[],snap=2,N=null,ME=null,city=false,H=0,ys=[0,0,0];
 const wide=()=>innerWidth>=820;
 const tabok=p=>F.tab==='all'||(F.tab==='star'?S.star[p.n]:F.tab==='been'?S.been[p.n]:F.tab==='mine'?!p.pick:p.pick);
